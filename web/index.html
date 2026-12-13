@@ -51,10 +51,38 @@
     </section>
   </main>
 
+  <section class="seeinside">
+    <div class="si-head">
+      <h2 class="pane-title">Andar dekho &mdash; Qalam program ko kaise parhta hai</h2>
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="tokens" type="button">Tokens</button>
+        <button class="tab" data-tab="tree" type="button">Tree (AST)</button>
+      </div>
+    </div>
+
+    <div id="si-tokens" class="si-panel">
+      <div id="tokens" class="tokens"></div>
+      <div class="legend">
+        <span class="lg lg-kw">keyword</span>
+        <span class="lg lg-atom">sach/jhoot/khali</span>
+        <span class="lg lg-id">naam</span>
+        <span class="lg lg-num">number</span>
+        <span class="lg lg-str">text</span>
+        <span class="lg lg-op">operator</span>
+        <span class="lg lg-punct">bracket</span>
+      </div>
+    </div>
+
+    <div id="si-tree" class="si-panel" hidden>
+      <div id="tree" class="tree-wrap"></div>
+      <p class="hint-line">Kisi box par click karein &mdash; woh hissa code mein highlight ho jayega.</p>
+    </div>
+  </section>
+
   <footer class="site-footer">
     <span>Qalam &mdash; ek chhoti si zabaan, apni zabaan mein.</span>
   </footer>
 
-  <script src="app.js"></script>
+  <script type="module" src="app.js"></script>
 </body>
 </html>

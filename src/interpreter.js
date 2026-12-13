@@ -26,10 +26,41 @@ import {
   runtimeDivByZero, runtimeArithNeedsNumbers, runtimeNegNeedsNumber,
   runtimePlusTypes, runtimeNeedBoolean, runtimeIndexNotList,
   runtimeIndexNotWhole, runtimeIndexRange, runtimeRepeatCount,
-  runtimeStepLimit, runtimeNotReady,
+  runtimeStepLimit, runtimeNotReady, runtimeNotCallable, runtimeArgCount,
+  runtimeTooDeep,
 } from './errors.js';
 
 const DEFAULT_STEP_LIMIT = 10_000_000;
+// How deeply functions may call each other before we stop (so runaway
+// recursion gives a friendly message instead of crashing the JS engine).
+const DEFAULT_CALL_DEPTH_LIMIT = 1000;
+
+// A function value: what a `kaam` becomes when the program runs. It holds the
+// declaration (its parameters and body) and, crucially, the environment it was
+// DEFINED in -- that captured environment is what makes closures work.
+class QalamFunction {
+  constructor(declaration, closure) {
+    this.declaration = declaration;
+    this.closure = closure;
+  }
+
+  get name() {
+    return this.declaration.name;
+  }
+
+  get arity() {
+    return this.declaration.params.length;
+  }
+}
+
+// Thrown by `wapis` to jump straight back out of the function, carrying the
+// return value. It is caught where the function was called. Using an exception
+// is the simplest way to unwind out of any nested blocks and loops at once.
+class ReturnSignal {
+  constructor(value) {
+    this.value = value;
+  }
+}
 
 // --- turning Qalam values into text ----------------------------------------
 
@@ -53,6 +84,7 @@ export function qalamToString(value, insideList = false) {
   if (Array.isArray(value)) {
     return '[' + value.map((v) => qalamToString(v, true)).join(', ') + ']';
   }
+  if (value instanceof QalamFunction) return `<kaam ${value.name}>`;
   return String(value);
 }
 
@@ -63,6 +95,7 @@ function typeName(value) {
   if (typeof value === 'number') return 'number';
   if (typeof value === 'string') return 'text';
   if (Array.isArray(value)) return 'list';
+  if (value instanceof QalamFunction) return 'function';
   return 'anjaan';
 }
 
@@ -89,6 +122,8 @@ export class Interpreter {
     this.env = this.globals;
     this.steps = 0;
     this.stepLimit = options.stepLimit ?? DEFAULT_STEP_LIMIT;
+    this.callDepth = 0;
+    this.callDepthLimit = options.callDepthLimit ?? DEFAULT_CALL_DEPTH_LIMIT;
   }
 
   // Count one unit of work; stop a program that never ends.
@@ -118,11 +153,11 @@ export class Interpreter {
       case NodeType.Repeat: return this.execRepeat(node);
       case NodeType.Block: return this.execBlock(node, new Environment(this.env));
       case NodeType.ExprStmt: { await this.evaluate(node.expression); return undefined; }
+      case NodeType.FuncDecl: return this.execFuncDecl(node);
+      case NodeType.Return: return this.execReturn(node);
 
       // Arriving in the next step:
       case NodeType.ForEach: throw runtimeNotReady('har ... mein', node.line, node.column);
-      case NodeType.FuncDecl: throw runtimeNotReady('kaam (functions)', node.line, node.column);
-      case NodeType.Return: throw runtimeNotReady('wapis', node.line, node.column);
       case NodeType.Break: throw runtimeNotReady('ruko', node.line, node.column);
       case NodeType.Continue: throw runtimeNotReady('agla', node.line, node.column);
 
@@ -195,6 +230,20 @@ export class Interpreter {
     }
   }
 
+  execFuncDecl(node) {
+    // The function remembers THIS environment (where it is being defined).
+    // That captured environment is the closure.
+    const fn = new QalamFunction(node, this.env);
+    if (!this.env.define(node.name, fn)) {
+      throw runtimeRedeclare(node.name, node.line, node.column);
+    }
+  }
+
+  async execReturn(node) {
+    const value = node.value ? await this.evaluate(node.value) : null;
+    throw new ReturnSignal(value); // caught back in callFunction
+  }
+
   // Run a block's statements in the given (child) environment, then restore.
   async execBlock(node, environment) {
     const previous = this.env;
@@ -224,11 +273,54 @@ export class Interpreter {
       case NodeType.Unary: return this.evalUnary(node);
       case NodeType.Binary: return this.evalBinary(node);
       case NodeType.Logical: return this.evalLogical(node);
-
-      case NodeType.Call: throw runtimeNotReady('functions / built-in kaam', node.line, node.column);
+      case NodeType.Call: return this.evalCall(node);
 
       default:
         throw new Error(`Interpreter: anjaan expression '${node.type}'`);
+    }
+  }
+
+  async evalCall(node) {
+    const callee = await this.evaluate(node.callee);
+    if (!(callee instanceof QalamFunction)) {
+      throw runtimeNotCallable(typeName(callee), node.line, node.column);
+    }
+    const args = [];
+    for (const arg of node.args) {
+      args.push(await this.evaluate(arg));
+    }
+    if (args.length !== callee.arity) {
+      throw runtimeArgCount(callee.name, callee.arity, args.length, node.line, node.column);
+    }
+    return this.callFunction(callee, args, node);
+  }
+
+  // The heart of a function call:
+  //  1. check we are not recursing forever,
+  //  2. make a fresh environment whose parent is the function's CLOSURE (not
+  //     wherever the call happens) -- this is what gives closures their power,
+  //  3. put the argument values into that environment under the parameter names,
+  //  4. run the body there; a `wapis` throws a ReturnSignal we catch here.
+  async callFunction(fn, args, callNode) {
+    if (this.callDepth >= this.callDepthLimit) {
+      throw runtimeTooDeep(callNode.line, callNode.column);
+    }
+    this.callDepth++;
+
+    const env = new Environment(fn.closure);
+    const params = fn.declaration.params;
+    for (let i = 0; i < params.length; i++) {
+      env.define(params[i], args[i]);
+    }
+
+    try {
+      await this.execBlock(fn.declaration.body, env);
+      return null; // reached the end with no wapis -> khali
+    } catch (signal) {
+      if (signal instanceof ReturnSignal) return signal.value;
+      throw signal;
+    } finally {
+      this.callDepth--;
     }
   }
 

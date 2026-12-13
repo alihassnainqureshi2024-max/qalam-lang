@@ -348,6 +348,30 @@ export function runtimeStepLimit(line, column) {
   );
 }
 
+export function runtimeNotCallable(found, line, column) {
+  return runtimeError(
+    `Yeh ${found} hai, isay bulaya nahi ja sakta.`,
+    "Sirf 'kaam' se banaye gaye function ko (...) laga kar bulaya ja sakta hai, jaise jama(2, 3).",
+    line, column,
+  );
+}
+
+export function runtimeArgCount(name, expected, got, line, column) {
+  return runtimeError(
+    `Function '${name}' ko ${expected} value chahiye the, magar ${got} diye gaye.`,
+    'Utni hi values dein jitne function ke parameters hain.',
+    line, column,
+  );
+}
+
+export function runtimeTooDeep(line, column) {
+  return runtimeError(
+    'Function khud ko bohot dafa bula raha hai -- recursion bohot gehri ho gayi.',
+    'Dekhein ke recursion ka koi base case ho jahan function rukta hai, jaise: agar n <= 1 { wapis 1 }',
+    line, column,
+  );
+}
+
 // Temporary: a valid feature that this step's interpreter has not built yet.
 export function runtimeNotReady(feature, line, column) {
   return runtimeError(

@@ -25,7 +25,7 @@ Early development. See [CLAUDE.md](CLAUDE.md) for the plan and phases.
 | 1 | Language design (SPEC.md) ✅ |
 | 2 | Lexer ✅ |
 | 3 | Parser ✅ |
-| 4 | Interpreter (core ✅; functions/lists/built-ins next) |
+| 4 | Interpreter (core + functions ✅; har/built-ins next) |
 | 5 | Urdu error messages |
 | 6 | Playground website |
 | 7 | Drawing (graphics) |
@@ -43,8 +43,9 @@ node qalam.js --tokens examples\01_salam.qalam   # show a program's tokens
 node qalam.js --ast examples\03_agar.qalam       # show a program's tree
 ```
 
-Examples 01-05 run fully today. Examples using `har ... mein`, functions, or
-built-ins show a friendly "not built yet" message until the next step.
+Examples 01-05, 07 and 10 run fully today. Examples using `har ... mein` or
+built-ins (06, 08, 09) show a friendly "not built yet" message until the next
+step.
 
 ## License
 

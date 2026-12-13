@@ -14,7 +14,7 @@ import { readFileSync } from 'node:fs';
 import process from 'node:process';
 
 import { tokenize } from './src/lexer.js';
-import { parseExpression } from './src/parser.js';
+import { parseProgram } from './src/parser.js';
 import { formatError } from './src/errors.js';
 
 function usage() {
@@ -50,23 +50,40 @@ function showValue(v) {
   return typeof v === 'string' ? JSON.stringify(v) : String(v);
 }
 
+// A plain scalar (number, text, boolean) can go on the header line. Child
+// nodes and lists (which are objects) cannot -- they are printed below.
+function isScalar(v) {
+  return typeof v !== 'object'; // excludes objects, arrays and null
+}
+
 function printAst(node, indent = 0) {
   const pad = '  '.repeat(indent);
 
-  // Header line: the node type and its inline values. `value` is quoted (so a
-  // text "72" is clearly not the number 72); operator/name are shown raw.
+  // Header line: the node type and its scalar inline values. `value` is quoted
+  // (so a text "72" is clearly not the number 72); operator/name are raw.
   let header = node.type;
   for (const f of INLINE_FIELDS) {
-    if (f in node) header += ` ${f === 'value' ? showValue(node[f]) : node[f]}`;
+    if (f in node && isScalar(node[f])) header += ` ${f === 'value' ? showValue(node[f]) : node[f]}`;
   }
   console.log(pad + header);
 
   // Child fields (everything that is a node or a list of nodes).
   for (const [key, value] of Object.entries(node)) {
-    if (SKIP_FIELDS.has(key) || INLINE_FIELDS.includes(key)) continue;
+    if (SKIP_FIELDS.has(key)) continue;
+    if (INLINE_FIELDS.includes(key) && isScalar(value)) continue; // already on the header
+    if (value === null || value === undefined) {
+      continue; // e.g. an If with no else, or wapis with no value
+    }
     if (Array.isArray(value)) {
-      console.log(`${pad}  ${key}:${value.length === 0 ? ' (khali)' : ''}`);
-      for (const el of value) printAst(el, indent + 2);
+      if (value.length === 0) {
+        console.log(`${pad}  ${key}: (khali)`);
+      } else if (isNode(value[0])) {
+        console.log(`${pad}  ${key}:`);
+        for (const el of value) printAst(el, indent + 2);
+      } else {
+        // A list of plain values, e.g. function parameter names.
+        console.log(`${pad}  ${key} = [${value.map(showValue).join(', ')}]`);
+      }
     } else if (isNode(value)) {
       console.log(`${pad}  ${key}:`);
       printAst(value, indent + 2);
@@ -118,7 +135,7 @@ function main() {
     }
     const source = readSource(path);
     try {
-      const ast = parseExpression(source);
+      const ast = parseProgram(source);
       printAst(ast);
     } catch (err) {
       console.error(formatError(err));

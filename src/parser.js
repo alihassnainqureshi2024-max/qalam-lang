@@ -22,10 +22,18 @@ import { TokenType } from './tokens.js';
 import {
   numberLiteral, stringLiteral, booleanLiteral, nullLiteral,
   identifier, listLiteral, unary, binary, logical, call, index,
+  program, varDecl, assign, printStmt, ifStmt, whileStmt, repeatStmt,
+  forEach, funcDecl, returnStmt, breakStmt, continueStmt, block, exprStmt,
+  NodeType,
 } from './ast.js';
 import {
   parseExpectedExpression, parseExpectRParen, parseExpectRBracket,
-  parseUnexpectedTrailing,
+  parseUnexpectedTrailing, parseExpectLBrace, parseExpectRBrace,
+  parseExpectStatementEnd, parseExpectVarName, parseExpectRakhoEqual,
+  parseEqualInCondition, parseExpectBaar, parseExpectLoopVar, parseExpectMein,
+  parseExpectFuncName, parseExpectFuncParen, parseExpectParamName,
+  parseBadAssignTarget, parseReturnOutsideFunction, parseBreakOutsideLoop,
+  parseContinueOutsideLoop,
 } from './errors.js';
 
 const T = TokenType;
@@ -41,6 +49,11 @@ class Parser {
   constructor(tokens) {
     this.tokens = tokens;
     this.pos = 0;
+    // How deeply we are nested, so we can reject `wapis` outside a function
+    // and `ruko`/`agla` outside a loop. A function resets the loop count,
+    // because a loop outside a function does not reach inside it.
+    this.functionDepth = 0;
+    this.loopDepth = 0;
   }
 
   // --- little helpers -------------------------------------------------------
@@ -255,15 +268,230 @@ class Parser {
     return listLiteral(elements, open.line, open.column);
   }
 
-  // Consume a token of `type`, or raise the given error built from the token
-  // we actually found.
+  // Consume a token of `type` and return it, or raise the given error built
+  // from the token we actually found.
   expect(type, errorFactory) {
     if (this.check(type)) {
-      this.advance();
-      return;
+      return this.advance();
     }
     const t = this.peek();
     throw errorFactory(describe(t), t.line, t.column);
+  }
+
+  // =========================================================================
+  // Statements (step 2)
+  // =========================================================================
+
+  // A whole program: statements separated by newlines.
+  parseProgram() {
+    this.skipNewlines();
+    const body = [];
+    while (!this.atEnd()) {
+      body.push(this.statement());
+      this.statementEnd();
+    }
+    return program(body);
+  }
+
+  // A { ... } block. Has its own scope at runtime (Phase 4).
+  block() {
+    const open = this.expect(T.LBRACE, parseExpectLBrace);
+    this.skipNewlines();
+    const body = [];
+    while (!this.check(T.RBRACE) && !this.atEnd()) {
+      body.push(this.statement());
+      this.statementEnd();
+    }
+    this.expect(T.RBRACE, parseExpectRBrace);
+    return block(body, open.line, open.column);
+  }
+
+  // After a statement, it must be followed by a new line, the end of the
+  // file, or a closing } (which the block handles). Anything else means two
+  // statements were run together on one line.
+  statementEnd() {
+    if (this.check(T.NEWLINE)) {
+      this.skipNewlines();
+      return;
+    }
+    if (this.atEnd() || this.check(T.RBRACE)) return;
+    const t = this.peek();
+    throw parseExpectStatementEnd(describe(t), t.line, t.column);
+  }
+
+  // Pick the right statement parser from the first token.
+  statement() {
+    switch (this.peek().type) {
+      case T.RAKHO: return this.varDeclStmt();
+      case T.LIKHO: return this.printStatement();
+      case T.AGAR: return this.ifStatement();
+      case T.JAB_TAK: return this.whileStatement();
+      case T.DOHRAO: return this.repeatStatement();
+      case T.HAR: return this.forEachStatement();
+      case T.KAAM: return this.funcDeclStmt();
+      case T.WAPIS: return this.returnStatement();
+      case T.RUKO: return this.breakStatement();
+      case T.AGLA: return this.continueStatement();
+      default: return this.assignmentOrExpr();
+    }
+  }
+
+  // rakho <name> = <value>
+  varDeclStmt() {
+    const kw = this.advance(); // rakho
+    const name = this.expect(T.IDENT, parseExpectVarName);
+    this.expect(T.EQUAL, parseExpectRakhoEqual);
+    const value = this.expression();
+    return varDecl(name.lexeme, value, kw.line, kw.column);
+  }
+
+  // likho <args...>  (zero args prints a blank line)
+  printStatement() {
+    const kw = this.advance(); // likho
+    const args = [];
+    if (!this.atStatementEdge()) {
+      do {
+        args.push(this.expression());
+      } while (this.match(T.COMMA));
+    }
+    return printStmt(args, kw.line, kw.column);
+  }
+
+  // True when we are at something that ends a statement, so a value cannot
+  // begin here (used for likho with no args, and wapis with no value).
+  atStatementEdge() {
+    return this.check(T.NEWLINE) || this.check(T.RBRACE) || this.atEnd();
+  }
+
+  // agar <cond> { } warna agar <cond> { } ... warna { }
+  ifStatement() {
+    return this.ifFromKeyword(this.advance()); // consume `agar`
+  }
+
+  // Parse the part after `agar` (or after `warna agar`, reusing this).
+  ifFromKeyword(kw) {
+    const condition = this.expression();
+    this.rejectEqualInCondition();
+    const body = this.block();
+
+    let elseBranch = null;
+    // `warna` / `warna agar` may be on the same line as the closing } or on a
+    // following line, so look past any newlines, but put them back if there
+    // is no else.
+    const save = this.pos;
+    this.skipNewlines();
+    if (this.check(T.WARNA_AGAR)) {
+      const wk = this.advance();
+      elseBranch = this.ifFromKeyword(wk);
+    } else if (this.check(T.WARNA)) {
+      this.advance();
+      elseBranch = this.block();
+    } else {
+      this.pos = save; // no else: leave the newline for statementEnd
+    }
+    return ifStmt(condition, body, elseBranch, kw.line, kw.column);
+  }
+
+  // Give a clear error for `agar x = 5` (meant `==`).
+  rejectEqualInCondition() {
+    if (this.check(T.EQUAL)) {
+      const t = this.peek();
+      throw parseEqualInCondition(t.line, t.column);
+    }
+  }
+
+  // jab tak <cond> { }
+  whileStatement() {
+    const kw = this.advance(); // jab tak
+    const condition = this.expression();
+    this.rejectEqualInCondition();
+    this.loopDepth++;
+    const body = this.block();
+    this.loopDepth--;
+    return whileStmt(condition, body, kw.line, kw.column);
+  }
+
+  // dohrao <count> baar { }
+  repeatStatement() {
+    const kw = this.advance(); // dohrao
+    const count = this.expression();
+    this.expect(T.BAAR, parseExpectBaar);
+    this.loopDepth++;
+    const body = this.block();
+    this.loopDepth--;
+    return repeatStmt(count, body, kw.line, kw.column);
+  }
+
+  // har <name> mein <iterable> { }
+  forEachStatement() {
+    const kw = this.advance(); // har
+    const name = this.expect(T.IDENT, parseExpectLoopVar);
+    this.expect(T.MEIN, parseExpectMein);
+    const iterable = this.expression();
+    this.loopDepth++;
+    const body = this.block();
+    this.loopDepth--;
+    return forEach(name.lexeme, iterable, body, kw.line, kw.column);
+  }
+
+  // kaam <name>(<params...>) { }
+  funcDeclStmt() {
+    const kw = this.advance(); // kaam
+    const name = this.expect(T.IDENT, parseExpectFuncName);
+    this.expect(T.LPAREN, parseExpectFuncParen);
+    const params = [];
+    if (!this.check(T.RPAREN)) {
+      do {
+        params.push(this.expect(T.IDENT, parseExpectParamName).lexeme);
+      } while (this.match(T.COMMA));
+    }
+    this.expect(T.RPAREN, parseExpectRParen);
+
+    // Inside a function body: wapis is allowed, and a loop outside does not
+    // reach in, so loops must be found again inside.
+    const savedLoop = this.loopDepth;
+    this.loopDepth = 0;
+    this.functionDepth++;
+    const body = this.block();
+    this.functionDepth--;
+    this.loopDepth = savedLoop;
+
+    return funcDecl(name.lexeme, params, body, kw.line, kw.column);
+  }
+
+  // wapis [value]
+  returnStatement() {
+    const kw = this.advance(); // wapis
+    if (this.functionDepth === 0) throw parseReturnOutsideFunction(kw.line, kw.column);
+    const value = this.atStatementEdge() ? null : this.expression();
+    return returnStmt(value, kw.line, kw.column);
+  }
+
+  breakStatement() {
+    const kw = this.advance(); // ruko
+    if (this.loopDepth === 0) throw parseBreakOutsideLoop(kw.line, kw.column);
+    return breakStmt(kw.line, kw.column);
+  }
+
+  continueStatement() {
+    const kw = this.advance(); // agla
+    if (this.loopDepth === 0) throw parseContinueOutsideLoop(kw.line, kw.column);
+    return continueStmt(kw.line, kw.column);
+  }
+
+  // Either an assignment (x = ... / phal[0] = ...) or a bare expression
+  // used as a statement (usually a function call).
+  assignmentOrExpr() {
+    const expr = this.expression();
+    if (this.check(T.EQUAL)) {
+      const eq = this.advance();
+      if (expr.type !== NodeType.Identifier && expr.type !== NodeType.Index) {
+        throw parseBadAssignTarget(eq.line, eq.column);
+      }
+      const value = this.expression();
+      return assign(expr, value, expr.line, expr.column);
+    }
+    return exprStmt(expr, expr.line, expr.column);
   }
 }
 
@@ -280,6 +508,12 @@ export function parseExpression(source) {
     throw parseUnexpectedTrailing(describe(t), t.line, t.column);
   }
   return expr;
+}
+
+// Parse a whole program into a Program node. This is what --ast and (from
+// Phase 4) the interpreter use.
+export function parseProgram(source) {
+  return new Parser(tokenize(source)).parseProgram();
 }
 
 export { Parser };

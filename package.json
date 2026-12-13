@@ -1,0 +1,14 @@
+{
+  "name": "qalam-lang",
+  "version": "0.1.0",
+  "description": "Qalam: a small programming language with Roman Urdu keywords, so Pakistani kids can learn to code in their own language.",
+  "type": "module",
+  "bin": {
+    "qalam": "qalam.js"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "license": "MIT",
+  "author": "Ali Husnain"
+}

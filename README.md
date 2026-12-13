@@ -27,7 +27,7 @@ Early development. See [CLAUDE.md](CLAUDE.md) for the plan and phases.
 | 3 | Parser ✅ |
 | 4 | Interpreter ✅ (all 10 examples run) |
 | 5 | Urdu error messages ✅ |
-| 6 | Playground website |
+| 6 | Playground website (runs locally ✅; deploy next) |
 | 7 | Drawing (graphics) |
 | 8 | Lessons + testing with students |
 | 9 | Urdu script mode + portfolio README |
@@ -41,7 +41,12 @@ npm test                                    # run the tests
 node qalam.js examples\04_jab_tak.qalam          # run a program
 node qalam.js --tokens examples\01_salam.qalam   # show a program's tokens
 node qalam.js --ast examples\03_agar.qalam       # show a program's tree
+npm run serve                               # open the playground in a browser
 ```
+
+The playground (in `web/`) runs Qalam programs in the browser using the very
+same `src/` modules as the terminal. Start it with `npm run serve`, then open
+<http://localhost:8000/web/>.
 
 All ten example programs run and print what their comments promise. Programs
 that use `poocho` (like `examples\09_poocho.qalam`) wait for you to type an

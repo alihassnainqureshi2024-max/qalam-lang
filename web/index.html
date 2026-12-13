@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ur-Latn">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Qalam Playground</title>
+
+  <!-- CodeMirror 5 from a CDN: a code editor with line numbers and syntax
+       highlighting, with no build step. The "simple mode" addon lets us
+       describe Qalam's syntax with a few rules (see app.js). -->
+  <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/mode/simple.min.js"></script>
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <h1>Qalam <span class="pen">قلم</span></h1>
+    <p class="tagline">Roman Urdu mein code likho aur chalao.</p>
+  </header>
+
+  <div class="toolbar">
+    <label class="examples">
+      Misaalein:
+      <select id="examples" aria-label="Misaalein"></select>
+    </label>
+    <div class="spacer"></div>
+    <button id="run" class="btn btn-run" type="button">▶ Chalao</button>
+    <button id="stop" class="btn btn-stop" type="button" disabled>■ Roko</button>
+  </div>
+
+  <main class="panes">
+    <section class="pane editor-pane">
+      <h2 class="pane-title">Program</h2>
+      <div id="editor" class="editor"></div>
+      <p class="hint-line">Tip: Ctrl+Enter se program chalta hai.</p>
+    </section>
+
+    <section class="pane output-pane">
+      <h2 class="pane-title">Natija</h2>
+      <div id="output" class="output" aria-live="polite"></div>
+
+      <!-- Shown only when the program calls poocho. -->
+      <form id="input-row" class="input-row" hidden>
+        <input id="input-field" class="input-field" type="text"
+               autocomplete="off" aria-label="Aap ka jawab" />
+        <button id="send" class="btn btn-send" type="submit">Bhejo</button>
+      </form>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>Qalam &mdash; ek chhoti si zabaan, apni zabaan mein.</span>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

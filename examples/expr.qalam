@@ -1,0 +1,4 @@
+# Phase 3, step 1: abhi parser sirf EXPRESSIONS samajhta hai (statements step 2 mein).
+# Isliye yeh poori file ek hi expression hai.
+# Ise aise dekhein:  node qalam.js --ast examples/expr.qalam
+2 + 3 * 4

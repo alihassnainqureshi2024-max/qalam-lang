@@ -52,6 +52,50 @@ export function lexBadEscape(char, line, column) {
   });
 }
 
+// --- Parser errors ----------------------------------------------------------
+// `found` is a short description of the token we actually saw, e.g. "'}'",
+// "file ka akhir" or "line ka akhir". The parser builds it (see parser.js).
+
+// We needed a value (an expression) here but found something else.
+export function parseExpectedExpression(found, line, column) {
+  return new QalamError(`Yahan ek value (number, text, naam ya hisaab) honi chahiye thi, magar ${found} mila.`, {
+    hint: 'Jaise: 72, "Assalam", marks, ya bracket mein koi hisaab jaise (2 + 3).',
+    line,
+    column,
+    stage: 'parser',
+  });
+}
+
+// An opening ( was never closed.
+export function parseExpectRParen(found, line, column) {
+  return new QalamError(`Bracket band nahi hua -- ')' ki zaroorat thi, magar ${found} mila.`, {
+    hint: "Har '(' ke saath ek ')' hona chahiye.",
+    line,
+    column,
+    stage: 'parser',
+  });
+}
+
+// An opening [ (a list) was never closed.
+export function parseExpectRBracket(found, line, column) {
+  return new QalamError(`List band nahi hui -- ']' ki zaroorat thi, magar ${found} mila.`, {
+    hint: 'List ko [ se shuru aur ] se khatam karein, jaise [1, 2, 3].',
+    line,
+    column,
+    stage: 'parser',
+  });
+}
+
+// We finished an expression but there was still leftover text after it.
+export function parseUnexpectedTrailing(found, line, column) {
+  return new QalamError(`Expression ke baad yeh fuzool cheez mili: ${found}.`, {
+    hint: 'Shayad koi operator (jaise +) ya comma reh gaya hai, ya do cheezein bina wajah saath likh di hain.',
+    line,
+    column,
+    stage: 'parser',
+  });
+}
+
 // --- Showing an error -------------------------------------------------------
 
 // Turn an error into friendly Roman Urdu text for the terminal.

@@ -1,0 +1,3 @@
+# Keep line endings consistent (LF) everywhere, so the same code behaves
+# the same in the terminal and the browser, on Windows and elsewhere.
+* text=auto eol=lf

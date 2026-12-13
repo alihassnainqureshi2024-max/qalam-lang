@@ -13,6 +13,12 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/mode/simple.min.js"></script>
 
+  <!-- A Nastaliq Urdu font, for Urdu-script mode. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;500;700&display=swap"
+        rel="stylesheet" />
+
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -32,6 +38,8 @@
       <select id="examples" aria-label="Misaalein"></select>
     </label>
     <div class="spacer"></div>
+    <button id="urdu-toggle" class="btn btn-ghost" type="button" aria-pressed="false"
+            title="Editor ko Urdu script (RTL) mein badlein">اردو</button>
     <button id="run" class="btn btn-run" type="button">▶ Chalao</button>
     <button id="stop" class="btn btn-stop" type="button" disabled>■ Roko</button>
   </div>

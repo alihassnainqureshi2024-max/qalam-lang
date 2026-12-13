@@ -43,6 +43,8 @@ const inputRow = document.getElementById('input-row');
 const inputField = document.getElementById('input-field');
 const tokensEl = document.getElementById('tokens');
 const treeEl = document.getElementById('tree');
+const urduToggle = document.getElementById('urdu-toggle');
+const editorWrap = document.getElementById('editor');
 
 // --- the editor ------------------------------------------------------------
 const editor = CodeMirror(document.getElementById('editor'), {
@@ -206,6 +208,8 @@ const EXAMPLES = [
   ['13_spiral.qalam', '✏️ Spiral'],
   ['14_phool.qalam', '✏️ Phool (flower)'],
   ['15_naqsha.qalam', '✏️ Naqsha (pattern)'],
+  ['u1_urdu_salam.qalam', 'اردو: Salam + agar'],
+  ['u2_urdu_loop.qalam', 'اردو: Loop + list'],
 ];
 
 function fillExamples() {
@@ -727,6 +731,24 @@ function animLoop(ts) {
   }
 }
 
+// ===========================================================================
+//  Urdu script mode
+// ===========================================================================
+// Every keyword works in Urdu script too (the lexer accepts both), so this is
+// purely about the editor: flip it to right-to-left and use a Nastaliq font.
+// The choice is remembered in the browser.
+
+const URDU_KEY = 'qalam_urdu_mode';
+
+function setUrduMode(on) {
+  editor.setOption('direction', on ? 'rtl' : 'ltr');
+  editorWrap.classList.toggle('urdu', on);
+  urduToggle.classList.toggle('active', on);
+  urduToggle.setAttribute('aria-pressed', on ? 'true' : 'false');
+  try { localStorage.setItem(URDU_KEY, on ? '1' : '0'); } catch { /* ignore */ }
+  editor.refresh();
+}
+
 // --- wiring ----------------------------------------------------------------
 runBtn.addEventListener('click', startRun);
 stopBtn.addEventListener('click', stopRun);
@@ -736,9 +758,13 @@ inputRow.addEventListener('submit', (e) => {
 });
 examplesSel.addEventListener('change', () => loadExample(examplesSel.value));
 editor.on('change', scheduleAnalyze);
+urduToggle.addEventListener('click', () => setUrduMode(!editorWrap.classList.contains('urdu')));
 
 setupTabs();
 initCanvas(); // show the pen in the middle, ready to draw
 fillExamples();
 loadExample(EXAMPLES[0][0]); // start with hello world
 analyze(); // show tokens/tree for the first example right away
+
+// Restore the saved Urdu-script choice.
+try { if (localStorage.getItem(URDU_KEY) === '1') setUrduMode(true); } catch { /* ignore */ }

@@ -105,6 +105,16 @@ body {
 .btn-stop { background: #fde8e6; color: var(--red); }
 .btn-stop:not(:disabled):hover { background: #fbd5d1; }
 .btn-send { background: var(--green); color: #fff; }
+.btn-ghost {
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  font-family: "Noto Nastaliq Urdu", system-ui, serif;
+  font-size: 1.05rem;
+  padding: 6px 16px;
+}
+.btn-ghost:hover { border-color: var(--green); }
+.btn-ghost.active { background: var(--green); color: #fff; border-color: var(--green); }
 
 /* Panes: editor, output and the drawing canvas.
    Wide screens: three in a row. Medium: editor on top, output + canvas below.
@@ -158,6 +168,17 @@ body {
   line-height: 1.5;
 }
 .hint-line { margin: 8px 2px 0; color: var(--muted); font-size: 0.8rem; }
+
+/* Urdu script mode: a Nastaliq font and more line height (Nastaliq is tall).
+   The right-to-left direction is set on the CodeMirror instance from app.js. */
+#editor.urdu .CodeMirror,
+#editor.urdu .CodeMirror pre.CodeMirror-line,
+#editor.urdu .CodeMirror pre.CodeMirror-line-like {
+  font-family: "Noto Nastaliq Urdu", "Fira Code", serif;
+  font-size: 17px;
+  line-height: 2.1;
+}
+#editor.urdu .CodeMirror { direction: rtl; text-align: right; }
 
 /* Syntax colours */
 .cm-s-default .cm-keyword { color: #7c3aed; font-weight: 600; }

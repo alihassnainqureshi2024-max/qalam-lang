@@ -68,38 +68,63 @@ export const TokenType = Object.freeze({
   EOF: 'EOF', //              end of the file
 });
 
-// Maps a source word to its keyword token type. If a word is not in here, it
-// is an ordinary name (IDENT). Note that `jab`, `tak`, `warna`, etc. are here
-// too, so nobody can use them as a variable name even on their own.
-export const KEYWORDS = Object.freeze({
-  rakho: TokenType.RAKHO,
-  likho: TokenType.LIKHO,
-  agar: TokenType.AGAR,
-  warna: TokenType.WARNA,
-  jab: TokenType.JAB,
-  tak: TokenType.TAK,
-  dohrao: TokenType.DOHRAO,
-  baar: TokenType.BAAR,
-  har: TokenType.HAR,
-  mein: TokenType.MEIN,
-  kaam: TokenType.KAAM,
-  wapis: TokenType.WAPIS,
-  ruko: TokenType.RUKO,
-  agla: TokenType.AGLA,
-  sach: TokenType.SACH,
-  jhoot: TokenType.JHOOT,
-  khali: TokenType.KHALI,
-  aur: TokenType.AUR,
-  ya: TokenType.YA,
-  nahi: TokenType.NAHI,
-});
+// Every keyword in BOTH scripts: its Roman Urdu spelling and its Urdu-script
+// spelling. Both spellings map to the SAME token type, so a program can be
+// written in Roman letters, in Urdu script, or even a mix of the two.
+// (This list is the single source of truth -- the maps below are built from
+// it, and the playground shows it so the spelling can be checked.)
+export const KEYWORD_SPELLINGS = Object.freeze([
+  { type: TokenType.RAKHO, roman: 'rakho', urdu: 'رکھو' },
+  { type: TokenType.LIKHO, roman: 'likho', urdu: 'لکھو' },
+  { type: TokenType.AGAR, roman: 'agar', urdu: 'اگر' },
+  { type: TokenType.WARNA, roman: 'warna', urdu: 'ورنہ' },
+  { type: TokenType.JAB, roman: 'jab', urdu: 'جب' },
+  { type: TokenType.TAK, roman: 'tak', urdu: 'تک' },
+  { type: TokenType.DOHRAO, roman: 'dohrao', urdu: 'دہراؤ' },
+  { type: TokenType.BAAR, roman: 'baar', urdu: 'بار' },
+  { type: TokenType.HAR, roman: 'har', urdu: 'ہر' },
+  { type: TokenType.MEIN, roman: 'mein', urdu: 'میں' },
+  { type: TokenType.KAAM, roman: 'kaam', urdu: 'کام' },
+  { type: TokenType.WAPIS, roman: 'wapis', urdu: 'واپس' },
+  { type: TokenType.RUKO, roman: 'ruko', urdu: 'رکو' },
+  { type: TokenType.AGLA, roman: 'agla', urdu: 'اگلا' },
+  { type: TokenType.SACH, roman: 'sach', urdu: 'سچ' },
+  { type: TokenType.JHOOT, roman: 'jhoot', urdu: 'جھوٹ' },
+  { type: TokenType.KHALI, roman: 'khali', urdu: 'خالی' },
+  { type: TokenType.AUR, roman: 'aur', urdu: 'اور' },
+  { type: TokenType.YA, roman: 'ya', urdu: 'یا' },
+  { type: TokenType.NAHI, roman: 'nahi', urdu: 'نہیں' },
+]);
+
+// The two-word keywords, in both scripts.
+export const TWO_WORD_SPELLINGS = Object.freeze([
+  { type: TokenType.JAB_TAK, roman: ['jab', 'tak'], urdu: ['جب', 'تک'] },
+  { type: TokenType.WARNA_AGAR, roman: ['warna', 'agar'], urdu: ['ورنہ', 'اگر'] },
+]);
+
+// Maps a source word (in either script) to its keyword token type. If a word
+// is not in here, it is an ordinary name (IDENT). `jab`, `tak`, `warna`, etc.
+// (and their Urdu forms) are here too, so nobody can use them as a variable.
+export const KEYWORDS = Object.freeze(
+  Object.fromEntries(
+    KEYWORD_SPELLINGS.flatMap((k) => [
+      [k.roman, k.type],
+      [k.urdu, k.type],
+    ]),
+  ),
+);
 
 // Two-word keywords. When the lexer reads the first word and the very next
-// word (on the same line) is the second word, it joins them into one token.
-export const TWO_WORD_KEYWORDS = Object.freeze({
-  jab: { second: 'tak', type: TokenType.JAB_TAK, text: 'jab tak' },
-  warna: { second: 'agar', type: TokenType.WARNA_AGAR, text: 'warna agar' },
-});
+// word (on the same line) is its partner, it joins them into one token. Keyed
+// by the first word, in each script.
+export const TWO_WORD_KEYWORDS = Object.freeze(
+  Object.fromEntries(
+    TWO_WORD_SPELLINGS.flatMap((k) => [
+      [k.roman[0], { second: k.roman[1], type: k.type, text: k.roman.join(' ') }],
+      [k.urdu[0], { second: k.urdu[1], type: k.type, text: k.urdu.join(' ') }],
+    ]),
+  ),
+);
 
 // A small helper so tokens are always shaped the same way.
 // `value` is the real value for NUMBER (a number) and STRING (the decoded

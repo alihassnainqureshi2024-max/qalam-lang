@@ -1,0 +1,4 @@
+# Masla: kaam ke baad function ka naam nahi.
+kaam () {
+  likho 1
+}

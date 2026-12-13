@@ -168,7 +168,7 @@ async function main() {
       const tokens = tokenize(source);
       printTokens(tokens);
     } catch (err) {
-      console.error(formatError(err));
+      console.error(formatError(err, source));
       process.exit(1);
     }
     return;
@@ -185,7 +185,7 @@ async function main() {
       const ast = parseProgram(source);
       printAst(ast);
     } catch (err) {
-      console.error(formatError(err));
+      console.error(formatError(err, source));
       process.exit(1);
     }
     return;
@@ -198,7 +198,7 @@ async function main() {
     try {
       await run(source, host);
     } catch (err) {
-      console.error(formatError(err));
+      console.error(formatError(err, source));
       process.exitCode = 1;
     } finally {
       host.close();

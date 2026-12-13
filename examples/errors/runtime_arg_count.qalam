@@ -1,0 +1,5 @@
+# Masla: galat tadaad arguments.
+kaam jama(a, b) {
+  wapis a + b
+}
+likho jama(1)

@@ -45,7 +45,10 @@ const lafz = new NativeFunction('lafz', 1, async ([x]) => qalamToString(x));
 const koi_bhi = new NativeFunction('koi_bhi', 2, async ([a, b], ctx) => {
   const whole = (v) => typeof v === 'number' && Number.isInteger(v);
   if (!whole(a) || !whole(b)) {
-    throw runtimeKoiBhiType(typeName(whole(a) ? b : a), ctx.line, ctx.column);
+    // Name the offending value (e.g. "2.5" or a type like "text").
+    const bad = whole(a) ? b : a;
+    const shown = typeof bad === 'number' ? qalamToString(bad) : typeName(bad);
+    throw runtimeKoiBhiType(shown, ctx.line, ctx.column);
   }
   if (a > b) throw runtimeKoiBhiOrder(a, b, ctx.line, ctx.column);
   return Math.floor(Math.random() * (b - a + 1)) + a;

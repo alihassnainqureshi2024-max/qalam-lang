@@ -1,0 +1,3 @@
+# Masla: index poora number nahi.
+rakho p = [1, 2, 3]
+likho p[1.5]

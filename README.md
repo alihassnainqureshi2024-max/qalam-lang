@@ -26,7 +26,7 @@ Early development. See [CLAUDE.md](CLAUDE.md) for the plan and phases.
 | 2 | Lexer ✅ |
 | 3 | Parser ✅ |
 | 4 | Interpreter ✅ (all 10 examples run) |
-| 5 | Urdu error messages |
+| 5 | Urdu error messages ✅ |
 | 6 | Playground website |
 | 7 | Drawing (graphics) |
 | 8 | Lessons + testing with students |

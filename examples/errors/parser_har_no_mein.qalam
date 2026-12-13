@@ -1,0 +1,4 @@
+# Masla: har <naam> ke baad 'mein' nahi.
+har x [1, 2] {
+  likho x
+}

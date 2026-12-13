@@ -243,7 +243,7 @@ function runtimeError(message, hint, line, column) {
 export function runtimeUnknownVar(name, line, column) {
   return runtimeError(
     `'${name}' naam ka koi variable nahi hai.`,
-    `Istemaal se pehle ise banayein: rakho ${name} = ...`,
+    `Kya aap ne ise pehle banaya tha? Nayi variable aise banti hai: rakho ${name} = ...`,
     line, column,
   );
 }
@@ -251,7 +251,7 @@ export function runtimeUnknownVar(name, line, column) {
 export function runtimeAssignUndefined(name, line, column) {
   return runtimeError(
     `'${name}' abhi tak banaya nahi gaya.`,
-    `Nayi variable ke liye 'rakho ${name} = ...' likhein; sirf '${name} = ...' purani value badalta hai.`,
+    `Kya aap ne pehle 'rakho' likha tha? Nayi variable ke liye 'rakho ${name} = ...' likhein; sirf '${name} = ...' purani value badalta hai.`,
     line, column,
   );
 }
@@ -408,8 +408,8 @@ export function runtimeAdadType(found, line, column) {
 
 export function runtimeKoiBhiType(found, line, column) {
   return runtimeError(
-    `koi_bhi ke dono taraf poore number hone chahiye, magar yahan ${found} hai.`,
-    'Jaise: koi_bhi(1, 6) -- 1 se 6 ke darmiyan koi number.',
+    `koi_bhi sirf poore number leta hai, magar yahan ${found} mila.`,
+    'Jaise: koi_bhi(1, 6) -- 1 se 6 ke darmiyan koi poora number.',
     line, column,
   );
 }
@@ -432,15 +432,55 @@ export function runtimeJodoType(found, line, column) {
 
 // --- Showing an error -------------------------------------------------------
 
-// Turn an error into friendly Roman Urdu text for the terminal.
-// (Phase 5 will add the source line and a ^ marker under the exact column.)
-export function formatError(err) {
+// A short Roman Urdu name for each kind (stage) of error.
+const STAGE_LABEL = {
+  lexer: 'Likhai ka masla', //   problem in how the text is written
+  parser: 'Tarteeb ka masla', // problem in the structure / order
+  runtime: 'Chalte waqt masla', // problem while the program is running
+};
+
+// Build the spaces (keeping any tabs) that sit before the ^ so it lands under
+// the right column even when the line starts with tabs.
+function caretPad(codeLine, column) {
+  let pad = '';
+  for (let i = 0; i < column - 1; i++) {
+    pad += codeLine[i] === '\t' ? '\t' : ' ';
+  }
+  return pad;
+}
+
+// Turn an error into friendly Roman Urdu text for a screen, showing:
+//   - the kind of error and the line number
+//   - the line of code, with a ^ under the exact spot
+//   - a short hint
+// `source` is the whole program text, used to pull out the offending line.
+export function formatError(err, source = '') {
   if (!err || !err.isQalamError) {
-    // Not one of ours -- show it plainly so bugs are not hidden.
+    // Not one of ours -- show it plainly so real bugs are not hidden.
     return `Andaruni masla: ${err && err.message ? err.message : err}`;
   }
+
+  const label = STAGE_LABEL[err.stage] || 'Masla';
   const where = err.line != null ? ` (line ${err.line})` : '';
-  let out = `Masla${where}: ${err.message}`;
-  if (err.hint) out += `\nIshaara: ${err.hint}`;
-  return out;
+  const out = [`${label}${where}: ${err.message}`];
+
+  // The line of code with a caret under the column.
+  if (err.line != null && source) {
+    const codeLine = source.split(/\r?\n/)[err.line - 1];
+    if (codeLine !== undefined) {
+      const num = String(err.line);
+      const gutter = ' '.repeat(num.length);
+      out.push('');
+      out.push(`  ${num} | ${codeLine}`);
+      if (err.column != null) {
+        out.push(`  ${gutter} | ${caretPad(codeLine, err.column)}^`);
+      }
+    }
+  }
+
+  if (err.hint) {
+    out.push('');
+    out.push(`Ishaara: ${err.hint}`);
+  }
+  return out.join('\n');
 }

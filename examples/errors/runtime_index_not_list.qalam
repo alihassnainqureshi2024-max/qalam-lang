@@ -1,0 +1,3 @@
+# Masla: non-list ko index karna.
+rakho x = 5
+likho x[0]

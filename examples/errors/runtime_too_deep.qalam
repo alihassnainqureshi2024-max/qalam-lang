@@ -1,0 +1,5 @@
+# Masla: recursion bohot gehri (base case nahi).
+kaam f() {
+  wapis f()
+}
+likho f()

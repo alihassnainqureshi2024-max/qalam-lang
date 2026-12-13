@@ -1,0 +1,4 @@
+# Masla: comma ke baad parameter ka naam nahi.
+kaam jama(a, ) {
+  wapis a
+}

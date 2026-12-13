@@ -1,0 +1,18 @@
+# Apne kaam (functions) banana: kaam ... aur wapis
+
+# Yeh kaam kuch print karta hai, kuch wapis nahi karta.
+kaam salam(naam) {
+    likho "Assalam o Alaikum,", naam
+}
+
+# Yeh kaam do number jama kar ke jawab wapis karta hai.
+kaam jama(a, b) {
+    wapis a + b
+}
+
+salam("Ayesha")
+likho "2 aur 3 ka jama:", jama(2, 3)
+
+# Yeh print karega:
+# Assalam o Alaikum, Ayesha
+# 2 aur 3 ka jama: 5

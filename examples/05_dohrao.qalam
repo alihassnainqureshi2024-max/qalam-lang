@@ -1,0 +1,10 @@
+# Ek kaam ginti ke mutabiq dohrana: dohrao ... baar (repeat N times)
+
+dohrao 3 baar {
+    likho "Pakistan"
+}
+
+# Yeh print karega:
+# Pakistan
+# Pakistan
+# Pakistan

@@ -1,0 +1,13 @@
+# Variables banana (rakho) aur likhna (likho)
+# likho comma se kai cheezein ek line par likh sakta hai,
+# har do cheezon ke beech ek space daal kar.
+
+rakho naam = "Ali"
+rakho marks = 72
+
+likho "Mera naam", naam, "hai"
+likho "Marks:", marks
+
+# Yeh print karega:
+# Mera naam Ali hai
+# Marks: 72

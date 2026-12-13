@@ -1,0 +1,14 @@
+# List ke har item par loop: har ... mein (for each)
+# Yahan hum list ke saare numbers ka total nikaalte hain.
+
+rakho numbers = [10, 20, 30]
+rakho total = 0
+
+har n mein numbers {
+    total = total + n
+}
+
+likho "Total:", total
+
+# Yeh print karega:
+# Total: 60

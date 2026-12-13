@@ -1,0 +1,16 @@
+# User se sawal poochna: poocho (input)
+# poocho hamesha text (lafz) wapis karta hai, isliye number ke liye
+# usay adad() se number mein badalte hain.
+
+rakho naam = poocho("Aap ka naam kya hai? ")
+rakho umar = adad(poocho("Aap ki umar kya hai? "))
+
+likho "Khush aamdeed,", naam
+likho "Agle saal aap", umar + 1, "saal ke ho jayenge"
+
+# Maan lo user yeh likhta hai:
+#   Aap ka naam kya hai? Ali
+#   Aap ki umar kya hai? 12
+# To yeh print karega:
+# Khush aamdeed, Ali
+# Agle saal aap 13 saal ke ho jayenge

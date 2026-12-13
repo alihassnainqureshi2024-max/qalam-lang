@@ -1,0 +1,7 @@
+# Pehla program: salam (hello world)
+# Sab se asaan program -- sirf ek line likhta hai.
+
+likho "Assalam o Alaikum"
+
+# Yeh print karega:
+# Assalam o Alaikum

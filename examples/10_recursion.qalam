@@ -1,0 +1,16 @@
+# Recursion: ek kaam jo khud ko bulata hai.
+# factorial(5) ka matlab hai 5 * 4 * 3 * 2 * 1 = 120.
+
+kaam factorial(n) {
+    # Base case: agar n 1 ya chhota hai, to jawab 1 hai (yahin ruk jao).
+    agar n <= 1 {
+        wapis 1
+    }
+    # Warna: n ko (n - 1) ke factorial se zarb do.
+    wapis n * factorial(n - 1)
+}
+
+likho "5 ka factorial:", factorial(5)
+
+# Yeh print karega:
+# 5 ka factorial: 120

@@ -1,0 +1,15 @@
+# Loop jo shart tak chalta rahe: jab tak (while)
+# Jab tak i, 5 se chhota ya barabar hai, chalta rahega.
+
+rakho i = 1
+jab tak i <= 5 {
+    likho i
+    i = i + 1
+}
+
+# Yeh print karega (har number apni line par):
+# 1
+# 2
+# 3
+# 4
+# 5

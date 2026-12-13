@@ -1,0 +1,16 @@
+# Lists: banana, item lena (0 se), list mein cheez daalna, lambai.
+
+rakho phal = ["seb", "kela", "aam"]
+
+# List ke aakhir mein ek aur phal daalo.
+jodo(phal, "angoor")
+
+# Pehla item [0] hai, teesra item [2] hai.
+likho "Pehla phal:", phal[0]
+likho "Teesra phal:", phal[2]
+likho "Kitne phal:", lambai(phal)
+
+# Yeh print karega:
+# Pehla phal: seb
+# Teesra phal: aam
+# Kitne phal: 4

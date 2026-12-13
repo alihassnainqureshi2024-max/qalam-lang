@@ -6,6 +6,8 @@
 // This file uses no Node-only APIs, so it runs in the terminal and in the
 // browser alike.
 
+import { COLOUR_NAMES } from './graphics.js';
+
 // One error type for the whole language. It carries where the problem is
 // (line and column) so later we can point a ^ at the exact spot (Phase 5).
 export class QalamError extends Error {
@@ -426,6 +428,33 @@ export function runtimeJodoType(found, line, column) {
   return runtimeError(
     `jodo ki pehli cheez ek list honi chahiye, magar yahan ${found} hai.`,
     'Jaise: jodo(phal, "aam") -- phal ek list ho.',
+    line, column,
+  );
+}
+
+// --- drawing (graphics) errors ---
+
+// aage / peeche / dayen / bayen all need a number.
+export function runtimeDrawNeedsNumber(name, found, line, column) {
+  return runtimeError(
+    `'${name}' ko ek number chahiye, magar yahan ${found} hai.`,
+    `Jaise: ${name}(50).`,
+    line, column,
+  );
+}
+
+export function runtimeRangNeedsText(found, line, column) {
+  return runtimeError(
+    `rang ko ek rang ka naam (text) chahiye, magar yahan ${found} hai.`,
+    'Jaise: rang("laal").',
+    line, column,
+  );
+}
+
+export function runtimeUnknownColour(name, line, column) {
+  return runtimeError(
+    `'${name}' naam ka koi rang maloom nahi.`,
+    `Yeh rang mojood hain: ${COLOUR_NAMES.join(', ')}.`,
     line, column,
   );
 }

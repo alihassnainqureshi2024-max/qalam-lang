@@ -10,9 +10,11 @@
 // No Node-only APIs here; input/output go through ctx.host.
 
 import { NativeFunction, qalamToString, typeName } from './values.js';
+import { COLOURS } from './graphics.js';
 import {
   runtimeLambaiType, runtimeAdadBad, runtimeAdadType,
   runtimeKoiBhiType, runtimeKoiBhiOrder, runtimeJodoType,
+  runtimeDrawNeedsNumber, runtimeRangNeedsText, runtimeUnknownColour,
 } from './errors.js';
 
 // lambai(x): the length of a text or a list.
@@ -61,7 +63,82 @@ const jodo = new NativeFunction('jodo', 2, async ([list, x], ctx) => {
   return list;
 });
 
-const BUILTINS = [lambai, poocho, adad, lafz, koi_bhi, jodo];
+// --- drawing (Qalam graphics) ------------------------------------------------
+// These send a command to the outside world through ctx.host.draw. The
+// playground animates it on a canvas; the terminal just shows a friendly note
+// that drawing only works on the website. If a host has no drawing at all
+// (e.g. a tiny test host), the command is quietly ignored.
+
+function sendDraw(ctx, cmd) {
+  if (ctx.host && typeof ctx.host.draw === 'function') ctx.host.draw(cmd);
+}
+
+function needNumber(name, value, ctx) {
+  if (typeof value !== 'number') {
+    throw runtimeDrawNeedsNumber(name, typeName(value), ctx.line, ctx.column);
+  }
+}
+
+// aage(n): move the pen forward n steps (drawing a line if the pen is down).
+const aage = new NativeFunction('aage', 1, async ([n], ctx) => {
+  needNumber('aage', n, ctx);
+  sendDraw(ctx, { op: 'forward', dist: n });
+  return null;
+});
+
+// peeche(n): move the pen backward n steps.
+const peeche = new NativeFunction('peeche', 1, async ([n], ctx) => {
+  needNumber('peeche', n, ctx);
+  sendDraw(ctx, { op: 'forward', dist: -n });
+  return null;
+});
+
+// dayen(d): turn the pen d degrees to the right (clockwise).
+const dayen = new NativeFunction('dayen', 1, async ([d], ctx) => {
+  needNumber('dayen', d, ctx);
+  sendDraw(ctx, { op: 'turn', deg: d });
+  return null;
+});
+
+// bayen(d): turn the pen d degrees to the left (anti-clockwise).
+const bayen = new NativeFunction('bayen', 1, async ([d], ctx) => {
+  needNumber('bayen', d, ctx);
+  sendDraw(ctx, { op: 'turn', deg: -d });
+  return null;
+});
+
+// rang(naam): set the pen colour, by its Roman Urdu name (e.g. "laal").
+const rang = new NativeFunction('rang', 1, async ([name], ctx) => {
+  if (typeof name !== 'string') throw runtimeRangNeedsText(typeName(name), ctx.line, ctx.column);
+  const key = name.trim().toLowerCase();
+  const colour = COLOURS[key];
+  if (!colour) throw runtimeUnknownColour(name, ctx.line, ctx.column);
+  sendDraw(ctx, { op: 'color', value: colour, name: key });
+  return null;
+});
+
+// qalam_upar(): lift the pen -- moving no longer draws.
+const qalam_upar = new NativeFunction('qalam_upar', 0, async (_args, ctx) => {
+  sendDraw(ctx, { op: 'penup' });
+  return null;
+});
+
+// qalam_neeche(): put the pen down -- moving draws again.
+const qalam_neeche = new NativeFunction('qalam_neeche', 0, async (_args, ctx) => {
+  sendDraw(ctx, { op: 'pendown' });
+  return null;
+});
+
+// saaf(): clear the drawing and send the pen back to the middle.
+const saaf = new NativeFunction('saaf', 0, async (_args, ctx) => {
+  sendDraw(ctx, { op: 'clear' });
+  return null;
+});
+
+const BUILTINS = [
+  lambai, poocho, adad, lafz, koi_bhi, jodo,
+  aage, peeche, dayen, bayen, rang, qalam_upar, qalam_neeche, saaf,
+];
 
 // Put every built-in into the given environment under its name.
 export function installBuiltins(env) {

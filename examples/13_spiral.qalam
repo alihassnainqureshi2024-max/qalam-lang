@@ -1,0 +1,12 @@
+# Spiral: har baar thora mur jao, aur lakeer thori chhoti karte jao.
+likho "Spiral ban raha hai..."
+
+rang("neela")
+rakho qadam = 80
+dohrao 48 baar {
+    aage(qadam)
+    dayen(24)
+    qadam = qadam - 1.5
+}
+
+# Yeh ek neela spiral (ghoomta hua naqsha) banata hai.

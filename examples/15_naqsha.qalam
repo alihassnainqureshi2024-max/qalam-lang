@@ -1,0 +1,18 @@
+# Naqsha (pattern): pehle ek kaam banao jo ek murabba kheenche, phir usay
+# baar baar thora ghuma kar bulao -- is se ek khoobsurat naqsha banta hai.
+likho "Naqsha ban raha hai..."
+
+kaam murabba(lambai) {
+    dohrao 4 baar {
+        aage(lambai)
+        dayen(90)
+    }
+}
+
+rang("jamuni")
+dohrao 12 baar {
+    murabba(100)
+    dayen(30)
+}
+
+# Yeh ek kaam (function) se bana jamuni naqsha (pattern) banata hai.

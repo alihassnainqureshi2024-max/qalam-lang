@@ -9,7 +9,8 @@
 // It talks to the page with messages:
 //   page -> worker:  { type:'run', source }   { type:'input-answer', value }
 //   worker -> page:  { type:'print', text }   { type:'input', question }
-//                    { type:'done' }          { type:'error', message, line }
+//                    { type:'draw', cmd }     { type:'done' }
+//                    { type:'error', message, line }
 
 import { run } from '../src/interpreter.js';
 import { formatError } from '../src/errors.js';
@@ -26,6 +27,11 @@ const host = {
     return new Promise((resolve) => {
       resolveInput = resolve;
     });
+  },
+  // A drawing command (move/turn/colour/pen/clear). The page animates it on
+  // the canvas; see app.js. We just hand it over and carry on.
+  draw(cmd) {
+    self.postMessage({ type: 'draw', cmd });
   },
 };
 

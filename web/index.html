@@ -49,6 +49,17 @@
         <button id="send" class="btn btn-send" type="submit">Bhejo</button>
       </form>
     </section>
+
+    <section class="pane canvas-pane">
+      <h2 class="pane-title">Tasveer</h2>
+      <!-- Two stacked canvases: one holds the drawn lines, the other shows the
+           moving pen on top (cleared and redrawn every frame). -->
+      <div class="canvas-wrap">
+        <canvas id="canvas-draw" width="500" height="500"></canvas>
+        <canvas id="canvas-pen" width="500" height="500"></canvas>
+      </div>
+      <p class="hint-line">Qalam ko chalaane ke liye: aage, peeche, dayen, bayen, rang, saaf.</p>
+    </section>
   </main>
 
   <section class="seeinside">

@@ -1,0 +1,10 @@
+# Sitara (star): paanch lambi lakeerein, har baar 144 degree mur jao.
+likho "Sitara ban raha hai..."
+
+rang("peela")
+dohrao 5 baar {
+    aage(180)
+    dayen(144)
+}
+
+# Yeh ek peela paanch-nukaati sitara (star) banata hai.

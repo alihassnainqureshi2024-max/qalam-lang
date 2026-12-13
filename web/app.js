@@ -19,7 +19,10 @@ CodeMirror.defineSimpleMode('qalam', {
   start: [
     { regex: /#.*/, token: 'comment' },
     { regex: /"(?:[^\\"]|\\.)*"?/, token: 'string' },
-    { regex: /\b(?:lambai|poocho|adad|lafz|koi_bhi|jodo)\b/, token: 'builtin' },
+    {
+      regex: /\b(?:lambai|poocho|adad|lafz|koi_bhi|jodo|aage|peeche|dayen|bayen|rang|qalam_upar|qalam_neeche|saaf)\b/,
+      token: 'builtin',
+    },
     {
       regex: /\b(?:rakho|likho|agar|warna|jab|tak|dohrao|baar|har|mein|kaam|wapis|ruko|agla|aur|ya|nahi)\b/,
       token: 'keyword',
@@ -53,6 +56,15 @@ const editor = CodeMirror(document.getElementById('editor'), {
 let worker = null;
 let errorLine = null; // 0-based line currently highlighted as an error
 let nodeMark = null; // the yellow mark put on the code when a box is clicked
+
+// --- drawing (Qalam graphics) state ---
+let workerDone = false; // has the worker finished sending commands?
+let drawQueue = []; // drawing commands waiting to be animated
+let turtle = null; // the pen: { x, y, heading, down, color }
+let anim = null; // the single move/turn being animated right now
+let rafId = null; // current requestAnimationFrame handle
+let animLastTs = null; // timestamp of the previous animation frame
+let animating = false; // is the animation loop running?
 
 // --- output helpers --------------------------------------------------------
 function appendOutput(text, cls) {
@@ -94,13 +106,17 @@ function startRun() {
   clearOutput();
   clearErrorLine();
   hideInput();
+  stopAnimation(); // cancel any drawing still playing from last time
+  initCanvas(); // fresh canvas, pen back in the middle
+  workerDone = false;
   if (worker) worker.terminate();
 
   worker = new Worker('worker.js', { type: 'module' });
   worker.onmessage = onWorkerMessage;
   worker.onerror = (e) => {
     appendOutput('Andaruni masla: ' + (e.message || 'anjaan') + '\n', 'err');
-    finishRun();
+    workerDone = true;
+    maybeFinish();
   };
 
   setRunning(true);
@@ -108,20 +124,27 @@ function startRun() {
 }
 
 function stopRun() {
+  stopAnimation();
   if (worker) {
     worker.terminate();
     worker = null;
   }
   appendOutput('\n(Program roka gaya.)\n', 'note');
-  finishRun();
-}
-
-function finishRun() {
   setRunning(false);
   hideInput();
-  if (worker) {
-    worker.terminate();
-    worker = null;
+}
+
+// The run is only really over when the worker has stopped AND the pen has
+// finished drawing -- the drawing keeps animating after the program itself
+// has ended, so the Stop button stays active until the picture is complete.
+function maybeFinish() {
+  if (workerDone && !animating) {
+    setRunning(false);
+    hideInput();
+    if (worker) {
+      worker.terminate();
+      worker = null;
+    }
   }
 }
 
@@ -131,12 +154,16 @@ function onWorkerMessage(event) {
     appendOutput(msg.text + '\n');
   } else if (msg.type === 'input') {
     askInput(msg.question);
+  } else if (msg.type === 'draw') {
+    enqueueDraw(msg.cmd);
   } else if (msg.type === 'error') {
     appendOutput(msg.message + '\n', 'err');
     if (msg.line != null) highlightErrorLine(msg.line);
-    finishRun();
+    workerDone = true;
+    maybeFinish();
   } else if (msg.type === 'done') {
-    finishRun();
+    workerDone = true;
+    maybeFinish();
   }
 }
 
@@ -174,6 +201,11 @@ const EXAMPLES = [
   ['08_list.qalam', 'Lists'],
   ['09_poocho.qalam', 'poocho (sawal)'],
   ['10_recursion.qalam', 'Recursion (factorial)'],
+  ['11_murabba.qalam', '✏️ Murabba (square)'],
+  ['12_sitara.qalam', '✏️ Sitara (star)'],
+  ['13_spiral.qalam', '✏️ Spiral'],
+  ['14_phool.qalam', '✏️ Phool (flower)'],
+  ['15_naqsha.qalam', '✏️ Naqsha (pattern)'],
 ];
 
 function fillExamples() {
@@ -516,6 +548,185 @@ function setupTabs() {
   }
 }
 
+// ===========================================================================
+//  Qalam graphics: the drawing pen (turtle)
+// ===========================================================================
+// The program runs in the Web Worker and sends drawing commands one at a time.
+// Here we ANIMATE them on a canvas so kids can watch the pen move and draw.
+//
+// We use two stacked canvases: the "draw" canvas keeps every line (they pile up
+// and stay), and the "pen" canvas just shows the little moving pen marker, which
+// we clear and redraw each frame without touching the lines underneath.
+//
+// The pen is a "turtle": a position (x, y), a heading in degrees (0 = straight
+// up), whether the pen is down (drawing) or up (just moving), and a colour.
+
+const CSIZE = 500; // the canvas's internal size; CSS scales it to fit the pane
+const DEFAULT_PEN_COLOR = '#1f2933';
+const MAX_QUEUE = 100000; // guard: never pile up more than this (runaway loop)
+const drawCanvas = document.getElementById('canvas-draw');
+const penCanvas = document.getElementById('canvas-pen');
+const dctx = drawCanvas.getContext('2d');
+const pctx = penCanvas.getContext('2d');
+
+function resetTurtle(keepColor) {
+  const color = keepColor && turtle ? turtle.color : DEFAULT_PEN_COLOR;
+  turtle = { x: CSIZE / 2, y: CSIZE / 2, heading: 0, down: true, color };
+}
+
+function clearDrawing() {
+  dctx.clearRect(0, 0, CSIZE, CSIZE);
+}
+
+// Fresh start: empty canvas, pen in the middle facing up. Used at page load
+// and at the start of every run.
+function initCanvas() {
+  drawQueue = [];
+  anim = null;
+  resetTurtle(false);
+  clearDrawing();
+  drawPenMarker();
+}
+
+function stopAnimation() {
+  if (rafId != null) cancelAnimationFrame(rafId);
+  rafId = null;
+  animating = false;
+  animLastTs = null;
+  anim = null;
+  drawQueue = [];
+}
+
+// The little pen marker: a small arrow pointing where the pen is facing.
+function drawPenMarker() {
+  pctx.clearRect(0, 0, CSIZE, CSIZE);
+  if (!turtle) return;
+  const rad = (turtle.heading * Math.PI) / 180;
+  const fx = Math.sin(rad), fy = -Math.cos(rad); // forward direction
+  const sx = Math.cos(rad), sy = Math.sin(rad); // sideways direction
+  const len = 18, back = 6, wid = 7;
+  const tipX = turtle.x + fx * len, tipY = turtle.y + fy * len;
+  const leftX = turtle.x - fx * back + sx * wid, leftY = turtle.y - fy * back + sy * wid;
+  const rightX = turtle.x - fx * back - sx * wid, rightY = turtle.y - fy * back - sy * wid;
+  pctx.beginPath();
+  pctx.moveTo(tipX, tipY);
+  pctx.lineTo(leftX, leftY);
+  pctx.lineTo(rightX, rightY);
+  pctx.closePath();
+  pctx.fillStyle = turtle.color;
+  pctx.fill();
+  pctx.lineWidth = 2;
+  pctx.strokeStyle = '#ffffff';
+  pctx.stroke();
+}
+
+function enqueueDraw(cmd) {
+  if (drawQueue.length < MAX_QUEUE) drawQueue.push(cmd);
+  if (!animating) {
+    animating = true;
+    animLastTs = null;
+    rafId = requestAnimationFrame(animLoop);
+  }
+}
+
+// Commands that happen instantly (no movement to animate).
+function isInstant(cmd) {
+  return cmd.op === 'color' || cmd.op === 'penup'
+      || cmd.op === 'pendown' || cmd.op === 'clear';
+}
+
+function applyInstant(cmd) {
+  if (cmd.op === 'color') turtle.color = cmd.value;
+  else if (cmd.op === 'penup') turtle.down = false;
+  else if (cmd.op === 'pendown') turtle.down = true;
+  else if (cmd.op === 'clear') { clearDrawing(); resetTurtle(true); }
+}
+
+// Turn a move/turn command into an in-progress "motion" we animate bit by bit.
+function makeMotion(cmd) {
+  if (cmd.op === 'forward') {
+    const rad = (turtle.heading * Math.PI) / 180;
+    const sign = cmd.dist < 0 ? -1 : 1;
+    return {
+      kind: 'forward',
+      remaining: Math.abs(cmd.dist),
+      ux: Math.sin(rad) * sign,
+      uy: -Math.cos(rad) * sign,
+      down: turtle.down,
+      color: turtle.color,
+    };
+  }
+  return { kind: 'turn', remaining: Math.abs(cmd.deg), dir: cmd.deg < 0 ? -1 : 1 };
+}
+
+// Move the pen forward by `move` pixels, drawing a line if the pen is down.
+function advanceForward(move) {
+  const nx = turtle.x + anim.ux * move;
+  const ny = turtle.y + anim.uy * move;
+  if (anim.down) {
+    dctx.strokeStyle = anim.color;
+    dctx.lineWidth = 3;
+    dctx.lineCap = 'round';
+    dctx.lineJoin = 'round';
+    dctx.beginPath();
+    dctx.moveTo(turtle.x, turtle.y);
+    dctx.lineTo(nx, ny);
+    dctx.stroke();
+  }
+  turtle.x = nx;
+  turtle.y = ny;
+  anim.remaining -= move;
+}
+
+// The animation loop. Each frame we get a little real time (dt) and spend it
+// moving the pen. When many commands are waiting, we move faster -- so a big
+// drawing doesn't take forever, while a small one stays slow and watchable.
+function animLoop(ts) {
+  if (animLastTs == null) animLastTs = ts;
+  let dt = (ts - animLastTs) / 1000; // seconds since last frame
+  animLastTs = ts;
+  if (dt > 0.1) dt = 0.1; // if the tab was hidden, don't make a huge jump
+
+  const backlog = drawQueue.length + (anim ? 1 : 0);
+  const speed = Math.min(1 + backlog / 8, 80); // catch-up factor
+  let movePx = 240 * speed * dt; // pixels we may draw this frame
+  let turnDeg = 320 * speed * dt; // degrees we may turn this frame
+
+  let guard = 0;
+  while ((movePx > 0.0001 || turnDeg > 0.0001) && guard < 200000) {
+    guard++;
+    if (!anim) {
+      while (drawQueue.length && isInstant(drawQueue[0])) applyInstant(drawQueue.shift());
+      if (!drawQueue.length) break;
+      anim = makeMotion(drawQueue.shift());
+    }
+    if (anim.kind === 'forward') {
+      if (movePx <= 0.0001) break;
+      const step = Math.min(anim.remaining, movePx);
+      advanceForward(step);
+      movePx -= step;
+      if (anim.remaining <= 0.0001) anim = null;
+    } else {
+      if (turnDeg <= 0.0001) break;
+      const step = Math.min(anim.remaining, turnDeg);
+      turtle.heading += anim.dir * step;
+      anim.remaining -= step;
+      if (anim.remaining <= 0.0001) anim = null;
+    }
+  }
+
+  drawPenMarker();
+
+  if (anim || drawQueue.length) {
+    rafId = requestAnimationFrame(animLoop);
+  } else {
+    animating = false;
+    rafId = null;
+    animLastTs = null;
+    maybeFinish();
+  }
+}
+
 // --- wiring ----------------------------------------------------------------
 runBtn.addEventListener('click', startRun);
 stopBtn.addEventListener('click', stopRun);
@@ -527,6 +738,7 @@ examplesSel.addEventListener('change', () => loadExample(examplesSel.value));
 editor.on('change', scheduleAnalyze);
 
 setupTabs();
+initCanvas(); // show the pen in the middle, ready to draw
 fillExamples();
 loadExample(EXAMPLES[0][0]); // start with hello world
 analyze(); // show tokens/tree for the first example right away

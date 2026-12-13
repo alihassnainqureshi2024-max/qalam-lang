@@ -1,0 +1,15 @@
+# Phool (flower): loop ke andar loop. Andar wala loop ek chhota gol banata hai,
+# bahar wala loop usay ghuma ghuma kar poora phool bana deta hai.
+likho "Phool ban raha hai..."
+
+rang("gulaabi")
+dohrao 24 baar {
+    # ek pankhuri: chhota sa gol
+    dohrao 36 baar {
+        aage(8)
+        dayen(10)
+    }
+    dayen(15)
+}
+
+# Yeh ek gulaabi phool (flower) banata hai.

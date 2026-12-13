@@ -1,0 +1,10 @@
+# Murabba (square): chaar barabar lakeerein, har baar 90 degree mur jao.
+likho "Murabba ban raha hai..."
+
+rang("laal")
+dohrao 4 baar {
+    aage(120)
+    dayen(90)
+}
+
+# Yeh ek laal murabba (square) banata hai.

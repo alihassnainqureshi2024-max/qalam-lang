@@ -30,6 +30,7 @@ function makeTerminalHost() {
   const ready = []; // lines received but not yet asked for
   const waiting = []; // resolvers for poocho calls waiting on a line
   let closed = false;
+  let drawNoticeShown = false; // show the "drawing is playground-only" note once
 
   function ensure() {
     if (rl) return;
@@ -54,6 +55,16 @@ function makeTerminalHost() {
       if (ready.length) return Promise.resolve(ready.shift());
       if (closed) return Promise.resolve('');
       return new Promise((resolve) => waiting.push(resolve));
+    },
+    // Drawing (aage, peeche, rang, ...) only works in the playground website,
+    // where there is a canvas to draw on. In the terminal we say so once and
+    // then quietly ignore the drawing commands, so the rest of the program
+    // still runs.
+    draw() {
+      if (!drawNoticeShown) {
+        drawNoticeShown = true;
+        console.log('(Note: drawing sirf playground website par chalti hai. Terminal mein aage/peeche/rang waghaira kuch nahi karte.)');
+      }
     },
     close() {
       if (rl) {

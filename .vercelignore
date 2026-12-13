@@ -1,0 +1,6 @@
+# Files that are only for development, not for the live playground.
+# The live site needs only: web/, src/, examples/ and vercel.json.
+tests
+serve.js
+qalam.js
+CLAUDE.md

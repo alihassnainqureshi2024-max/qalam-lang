@@ -11,11 +11,32 @@
 //   node qalam.js program.qalam            # run the program (from Phase 4)
 
 import { readFileSync } from 'node:fs';
+import { createInterface } from 'node:readline';
 import process from 'node:process';
 
 import { tokenize } from './src/lexer.js';
 import { parseProgram } from './src/parser.js';
+import { run } from './src/interpreter.js';
 import { formatError } from './src/errors.js';
+
+// The terminal's host: how a running program talks to the outside world here.
+// The website (Phase 6) will provide its own host with the same shape.
+function makeTerminalHost() {
+  return {
+    print(text) {
+      console.log(text);
+    },
+    input(question) {
+      return new Promise((resolve) => {
+        const rl = createInterface({ input: process.stdin, output: process.stdout });
+        rl.question(question, (answer) => {
+          rl.close();
+          resolve(answer);
+        });
+      });
+    },
+  };
+}
 
 function usage() {
   console.log('Istemaal:');
@@ -102,7 +123,7 @@ function readSource(path) {
   }
 }
 
-function main() {
+async function main() {
   const args = process.argv.slice(2);
 
   if (args.length === 0) {
@@ -144,10 +165,17 @@ function main() {
     return;
   }
 
-  // A bare filename: running programs comes in Phase 4.
+  // A bare filename: run the program.
   if (!args[0].startsWith('--')) {
-    console.error('Program chalaana abhi tayyar nahi (Phase 4). Filhaal: node qalam.js --tokens ' + args[0]);
-    process.exit(1);
+    const source = readSource(args[0]);
+    const host = makeTerminalHost();
+    try {
+      await run(source, host);
+    } catch (err) {
+      console.error(formatError(err));
+      process.exitCode = 1;
+    }
+    return;
   }
 
   console.error(`Yeh command samajh nahi aayi: ${args[0]}`);

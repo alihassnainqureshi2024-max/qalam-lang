@@ -25,7 +25,7 @@ Early development. See [CLAUDE.md](CLAUDE.md) for the plan and phases.
 | 1 | Language design (SPEC.md) ✅ |
 | 2 | Lexer ✅ |
 | 3 | Parser ✅ |
-| 4 | Interpreter |
+| 4 | Interpreter (core ✅; functions/lists/built-ins next) |
 | 5 | Urdu error messages |
 | 6 | Playground website |
 | 7 | Drawing (graphics) |
@@ -38,11 +38,13 @@ Requires [Node.js](https://nodejs.org/) (v20 or newer).
 
 ```powershell
 npm test                                    # run the tests
+node qalam.js examples\04_jab_tak.qalam          # run a program
 node qalam.js --tokens examples\01_salam.qalam   # show a program's tokens
 node qalam.js --ast examples\03_agar.qalam       # show a program's tree
 ```
 
-Running `.qalam` programs from the terminal comes in a later phase.
+Examples 01-05 run fully today. Examples using `har ... mein`, functions, or
+built-ins show a friendly "not built yet" message until the next step.
 
 ## License
 

@@ -232,6 +232,131 @@ export function parseContinueOutsideLoop(line, column) {
   );
 }
 
+// --- Runtime errors (Phase 4) -----------------------------------------------
+// These happen while the program is RUNNING. `found` arguments are a Roman
+// Urdu type name the interpreter passes in (e.g. "text", "number", "list").
+
+function runtimeError(message, hint, line, column) {
+  return new QalamError(message, { hint, line, column, stage: 'runtime' });
+}
+
+export function runtimeUnknownVar(name, line, column) {
+  return runtimeError(
+    `'${name}' naam ka koi variable nahi hai.`,
+    `Istemaal se pehle ise banayein: rakho ${name} = ...`,
+    line, column,
+  );
+}
+
+export function runtimeAssignUndefined(name, line, column) {
+  return runtimeError(
+    `'${name}' abhi tak banaya nahi gaya.`,
+    `Nayi variable ke liye 'rakho ${name} = ...' likhein; sirf '${name} = ...' purani value badalta hai.`,
+    line, column,
+  );
+}
+
+export function runtimeRedeclare(name, line, column) {
+  return runtimeError(
+    `'${name}' isi jagah pehle hi bana diya gaya hai.`,
+    `Dobaara banane ke bajaye seedha '${name} = ...' likh kar value badlein.`,
+    line, column,
+  );
+}
+
+export function runtimeDivByZero(line, column) {
+  return runtimeError(
+    'Sifar (0) se taqseem mumkin nahi.',
+    'Taqseem (/) ya baaqi (%) karte waqt dayein taraf 0 nahi hona chahiye.',
+    line, column,
+  );
+}
+
+export function runtimeArithNeedsNumbers(op, line, column) {
+  return runtimeError(
+    `'${op}' ke dono taraf number hone chahiye.`,
+    'Maslan 2 + 3. Text ya sach/jhoot ke saath yeh hisaab nahi hota.',
+    line, column,
+  );
+}
+
+export function runtimeNegNeedsNumber(found, line, column) {
+  return runtimeError(
+    `Negative '-' sirf number ke aage lag sakta hai, magar yahan ${found} hai.`,
+    'Jaise: -5 ya -marks.',
+    line, column,
+  );
+}
+
+// The strict text + number rule from SPEC decision 3.
+export function runtimePlusTypes(line, column) {
+  return runtimeError(
+    "'+' sirf do number jama kar sakta hai ya do text jor sakta hai -- text aur number ko aapas mein nahi.",
+    'Dono saath dikhana ho to likho ka comma istemaal karein (likho "Marks:", 72), ya lafz()/adad() se type badlein.',
+    line, column,
+  );
+}
+
+export function runtimeNeedBoolean(found, line, column) {
+  return runtimeError(
+    `Yahan sach ya jhoot (boolean) hona chahiye tha, magar ${found} mila.`,
+    'Shart ya aur/ya/nahi ke saath moazna istemaal karein, jaise: marks >= 60.',
+    line, column,
+  );
+}
+
+export function runtimeIndexNotList(found, line, column) {
+  return runtimeError(
+    `[ ] se cheez sirf list mein se nikaali ja sakti hai, magar yahan ${found} hai.`,
+    'Pehle ek list banayein, jaise: rakho phal = ["seb", "aam"], phir phal[0].',
+    line, column,
+  );
+}
+
+export function runtimeIndexNotWhole(found, line, column) {
+  return runtimeError(
+    `List ka index ek poora number hona chahiye, magar yahan ${found} hai.`,
+    'Jaise phal[0], phal[1]. Pehla item [0] hota hai.',
+    line, column,
+  );
+}
+
+export function runtimeIndexRange(indexValue, length, line, column) {
+  const detail = length === 0
+    ? ', magar list khali hai'
+    : `, magar list mein sirf ${length} item hain (0 se ${length - 1} tak)`;
+  return runtimeError(
+    `List se bahar: index ${indexValue} maanga${detail}.`,
+    'Index 0 se shuru hota hai; aakhri item ka index (lambai - 1) hota hai.',
+    line, column,
+  );
+}
+
+export function runtimeRepeatCount(found, line, column) {
+  return runtimeError(
+    `dohrao ke liye 0 ya us se bara ek poora number chahiye, magar yahan ${found} hai.`,
+    'Jaise: dohrao 3 baar { ... }.',
+    line, column,
+  );
+}
+
+export function runtimeStepLimit(line, column) {
+  return runtimeError(
+    'Program bohot der tak chalta raha -- lagta hai koi loop kabhi khatam nahi hota.',
+    'Dekhein ke loop ki shart kisi waqt jhoot bhi hoti hai (jaise counter barhana na bhoolein).',
+    line, column,
+  );
+}
+
+// Temporary: a valid feature that this step's interpreter has not built yet.
+export function runtimeNotReady(feature, line, column) {
+  return runtimeError(
+    `'${feature}' abhi interpreter mein nahi bana.`,
+    'Yeh Phase 4 ke agle step mein aayega.',
+    line, column,
+  );
+}
+
 // --- Showing an error -------------------------------------------------------
 
 // Turn an error into friendly Roman Urdu text for the terminal.

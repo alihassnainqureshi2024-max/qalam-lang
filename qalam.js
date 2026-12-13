@@ -21,19 +21,45 @@ import { formatError } from './src/errors.js';
 
 // The terminal's host: how a running program talks to the outside world here.
 // The website (Phase 6) will provide its own host with the same shape.
+//
+// For input we listen to readline's 'line' event and keep a small queue, so
+// that several poocho calls each get the next typed/piped line in order.
+// (Calling rl.question repeatedly misbehaves when input is piped in at once.)
 function makeTerminalHost() {
+  let rl = null;
+  const ready = []; // lines received but not yet asked for
+  const waiting = []; // resolvers for poocho calls waiting on a line
+  let closed = false;
+
+  function ensure() {
+    if (rl) return;
+    rl = createInterface({ input: process.stdin });
+    rl.on('line', (line) => {
+      if (waiting.length) waiting.shift()(line);
+      else ready.push(line);
+    });
+    rl.on('close', () => {
+      closed = true;
+      while (waiting.length) waiting.shift()(''); // no more input: give ''
+    });
+  }
+
   return {
     print(text) {
       console.log(text);
     },
     input(question) {
-      return new Promise((resolve) => {
-        const rl = createInterface({ input: process.stdin, output: process.stdout });
-        rl.question(question, (answer) => {
-          rl.close();
-          resolve(answer);
-        });
-      });
+      ensure();
+      if (question) process.stdout.write(question);
+      if (ready.length) return Promise.resolve(ready.shift());
+      if (closed) return Promise.resolve('');
+      return new Promise((resolve) => waiting.push(resolve));
+    },
+    close() {
+      if (rl) {
+        rl.close();
+        rl = null;
+      }
     },
   };
 }
@@ -174,6 +200,8 @@ async function main() {
     } catch (err) {
       console.error(formatError(err));
       process.exitCode = 1;
+    } finally {
+      host.close();
     }
     return;
   }

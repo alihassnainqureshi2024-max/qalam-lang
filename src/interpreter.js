@@ -14,20 +14,25 @@
 //
 // This file uses no Node-only APIs.
 //
-// This step runs: expressions, rakho, assignment, likho, agar/warna,
-// jab tak, dohrao, and blocks (each with its own scope). Functions, lists'
-// built-ins, har...mein, wapis, ruko and agla arrive in the next step.
+// It runs every Qalam feature: expressions and lists, rakho/assignment,
+// likho, agar/warna, the loops (jab tak, dohrao, har...mein) with ruko/agla,
+// functions (kaam/wapis) with recursion and closures, and the built-ins.
 
 import { Environment, NOT_FOUND } from './environment.js';
 import { NodeType } from './ast.js';
 import { parseProgram } from './parser.js';
 import {
+  QalamFunction, NativeFunction, isCallable,
+  qalamToString, typeName, qalamEquals,
+} from './values.js';
+import { installBuiltins } from './builtins.js';
+import {
   runtimeUnknownVar, runtimeAssignUndefined, runtimeRedeclare,
   runtimeDivByZero, runtimeArithNeedsNumbers, runtimeNegNeedsNumber,
   runtimePlusTypes, runtimeNeedBoolean, runtimeIndexNotList,
   runtimeIndexNotWhole, runtimeIndexRange, runtimeRepeatCount,
-  runtimeStepLimit, runtimeNotReady, runtimeNotCallable, runtimeArgCount,
-  runtimeTooDeep,
+  runtimeStepLimit, runtimeNotCallable, runtimeArgCount, runtimeTooDeep,
+  runtimeForEachNotList,
 } from './errors.js';
 
 const DEFAULT_STEP_LIMIT = 10_000_000;
@@ -35,90 +40,25 @@ const DEFAULT_STEP_LIMIT = 10_000_000;
 // recursion gives a friendly message instead of crashing the JS engine).
 const DEFAULT_CALL_DEPTH_LIMIT = 1000;
 
-// A function value: what a `kaam` becomes when the program runs. It holds the
-// declaration (its parameters and body) and, crucially, the environment it was
-// DEFINED in -- that captured environment is what makes closures work.
-class QalamFunction {
-  constructor(declaration, closure) {
-    this.declaration = declaration;
-    this.closure = closure;
-  }
-
-  get name() {
-    return this.declaration.name;
-  }
-
-  get arity() {
-    return this.declaration.params.length;
-  }
-}
-
-// Thrown by `wapis` to jump straight back out of the function, carrying the
-// return value. It is caught where the function was called. Using an exception
-// is the simplest way to unwind out of any nested blocks and loops at once.
+// These three are thrown to jump out of normal flow, then caught at the right
+// place: ReturnSignal by a function call, Break/Continue by the nearest loop.
+// Using exceptions is the simplest way to unwind out of nested blocks at once.
 class ReturnSignal {
   constructor(value) {
     this.value = value;
   }
 }
-
-// --- turning Qalam values into text ----------------------------------------
-
-// Numbers print tidily (SPEC section 3): whole numbers with no dot, others
-// rounded to 12 significant digits with trailing zeros dropped, so
-// 0.1 + 0.2 shows as 0.3 instead of 0.30000000000000004.
-export function formatNumber(n) {
-  if (Number.isInteger(n)) return String(n === 0 ? 0 : n); // avoid "-0"
-  // toPrecision(12) hides the tiny floating-point error; Number(...).toString()
-  // then drops the trailing zeros it leaves behind.
-  return Number(n.toPrecision(12)).toString();
-}
-
-// How a value is shown. At the top level, text is shown without quotes; but
-// INSIDE a list, text keeps its quotes so you can see it is text.
-export function qalamToString(value, insideList = false) {
-  if (value === null) return 'khali';
-  if (typeof value === 'boolean') return value ? 'sach' : 'jhoot';
-  if (typeof value === 'number') return formatNumber(value);
-  if (typeof value === 'string') return insideList ? JSON.stringify(value) : value;
-  if (Array.isArray(value)) {
-    return '[' + value.map((v) => qalamToString(v, true)).join(', ') + ']';
-  }
-  if (value instanceof QalamFunction) return `<kaam ${value.name}>`;
-  return String(value);
-}
-
-// A Roman Urdu name for a value's type, for error messages.
-function typeName(value) {
-  if (value === null) return 'khali';
-  if (typeof value === 'boolean') return 'sach/jhoot';
-  if (typeof value === 'number') return 'number';
-  if (typeof value === 'string') return 'text';
-  if (Array.isArray(value)) return 'list';
-  if (value instanceof QalamFunction) return 'function';
-  return 'anjaan';
-}
-
-// Qalam equality (for == and !=): same type and same value; lists compare
-// item by item. Different types are simply not equal.
-function qalamEquals(a, b) {
-  if (a === null || b === null) return a === b;
-  if (Array.isArray(a) || Array.isArray(b)) {
-    if (!Array.isArray(a) || !Array.isArray(b)) return false;
-    if (a.length !== b.length) return false;
-    for (let i = 0; i < a.length; i++) {
-      if (!qalamEquals(a[i], b[i])) return false;
-    }
-    return true;
-  }
-  if (typeof a !== typeof b) return false;
-  return a === b;
-}
+class BreakSignal {}
+class ContinueSignal {}
 
 export class Interpreter {
   constructor(host, options = {}) {
     this.host = host;
-    this.globals = new Environment();
+    // Built-ins live in their own scope that sits just outside the globals, so
+    // a program can still make a variable that shadows a built-in name.
+    this.builtinScope = new Environment();
+    installBuiltins(this.builtinScope);
+    this.globals = new Environment(this.builtinScope);
     this.env = this.globals;
     this.steps = 0;
     this.stepLimit = options.stepLimit ?? DEFAULT_STEP_LIMIT;
@@ -153,13 +93,11 @@ export class Interpreter {
       case NodeType.Repeat: return this.execRepeat(node);
       case NodeType.Block: return this.execBlock(node, new Environment(this.env));
       case NodeType.ExprStmt: { await this.evaluate(node.expression); return undefined; }
+      case NodeType.ForEach: return this.execForEach(node);
       case NodeType.FuncDecl: return this.execFuncDecl(node);
       case NodeType.Return: return this.execReturn(node);
-
-      // Arriving in the next step:
-      case NodeType.ForEach: throw runtimeNotReady('har ... mein', node.line, node.column);
-      case NodeType.Break: throw runtimeNotReady('ruko', node.line, node.column);
-      case NodeType.Continue: throw runtimeNotReady('agla', node.line, node.column);
+      case NodeType.Break: throw new BreakSignal();
+      case NodeType.Continue: throw new ContinueSignal();
 
       default:
         throw new Error(`Interpreter: anjaan statement '${node.type}'`);
@@ -211,12 +149,27 @@ export class Interpreter {
     }
   }
 
+  // Run one turn of a loop body. Returns 'break' if ruko fired, otherwise
+  // 'continue' (agla, or a normal finish -- both just move to the next turn).
+  // Any other signal (wapis) is rethrown so it can leave the loop.
+  async runLoopBody(bodyFn) {
+    try {
+      await bodyFn();
+      return 'continue';
+    } catch (signal) {
+      if (signal instanceof BreakSignal) return 'break';
+      if (signal instanceof ContinueSignal) return 'continue';
+      throw signal;
+    }
+  }
+
   async execWhile(node) {
     while (true) {
       const cond = await this.evaluate(node.condition);
       this.requireBoolean(cond, node.condition);
       if (!cond) break;
-      await this.execute(node.body); // a fresh Block scope each time
+      const how = await this.runLoopBody(() => this.execute(node.body)); // fresh scope each time
+      if (how === 'break') break;
     }
   }
 
@@ -226,7 +179,24 @@ export class Interpreter {
       throw runtimeRepeatCount(typeName(count) === 'number' ? count : typeName(count), node.line, node.column);
     }
     for (let k = 0; k < count; k++) {
-      await this.execute(node.body);
+      const how = await this.runLoopBody(() => this.execute(node.body));
+      if (how === 'break') break;
+    }
+  }
+
+  async execForEach(node) {
+    const list = await this.evaluate(node.iterable);
+    if (!Array.isArray(list)) throw runtimeForEachNotList(typeName(list), node.line, node.column);
+    // Iterate over a snapshot of the current items, so changing the list
+    // inside the loop does not disturb the loop's own counting.
+    const items = list.slice();
+    for (const item of items) {
+      this.tick(node);
+      // Each turn gets a fresh scope holding the loop variable.
+      const loopEnv = new Environment(this.env);
+      loopEnv.define(node.name, item);
+      const how = await this.runLoopBody(() => this.execBlock(node.body, loopEnv));
+      if (how === 'break') break;
     }
   }
 
@@ -282,7 +252,7 @@ export class Interpreter {
 
   async evalCall(node) {
     const callee = await this.evaluate(node.callee);
-    if (!(callee instanceof QalamFunction)) {
+    if (!isCallable(callee)) {
       throw runtimeNotCallable(typeName(callee), node.line, node.column);
     }
     const args = [];
@@ -291,6 +261,10 @@ export class Interpreter {
     }
     if (args.length !== callee.arity) {
       throw runtimeArgCount(callee.name, callee.arity, args.length, node.line, node.column);
+    }
+    if (callee instanceof NativeFunction) {
+      // A built-in: run it with the host and this call's position.
+      return callee.fn(args, { host: this.host, line: node.line, column: node.column });
     }
     return this.callFunction(callee, args, node);
   }

@@ -372,11 +372,60 @@ export function runtimeTooDeep(line, column) {
   );
 }
 
-// Temporary: a valid feature that this step's interpreter has not built yet.
-export function runtimeNotReady(feature, line, column) {
+export function runtimeForEachNotList(found, line, column) {
   return runtimeError(
-    `'${feature}' abhi interpreter mein nahi bana.`,
-    'Yeh Phase 4 ke agle step mein aayega.',
+    `'har ... mein' sirf list par chal sakta hai, magar yahan ${found} hai.`,
+    'Jaise: har phal mein ["seb", "aam"] { likho phal }',
+    line, column,
+  );
+}
+
+// --- built-in function errors ---
+
+export function runtimeLambaiType(found, line, column) {
+  return runtimeError(
+    `lambai sirf text ya list ki nikaal sakta hai, magar yahan ${found} hai.`,
+    'Jaise: lambai("Ali") ya lambai([1, 2, 3]).',
+    line, column,
+  );
+}
+
+export function runtimeAdadBad(text, line, column) {
+  return runtimeError(
+    `adad: "${text}" ko number mein nahi badla ja sakta.`,
+    'adad sirf us text ko number banata hai jo number jaisa ho, jaise adad("12") ya adad("3.5").',
+    line, column,
+  );
+}
+
+export function runtimeAdadType(found, line, column) {
+  return runtimeError(
+    `adad sirf text ya number ko number bana sakta hai, magar yahan ${found} hai.`,
+    'Jaise: adad("12"). poocho() hamesha text deta hai, isi liye adad(poocho(...)) likhte hain.',
+    line, column,
+  );
+}
+
+export function runtimeKoiBhiType(found, line, column) {
+  return runtimeError(
+    `koi_bhi ke dono taraf poore number hone chahiye, magar yahan ${found} hai.`,
+    'Jaise: koi_bhi(1, 6) -- 1 se 6 ke darmiyan koi number.',
+    line, column,
+  );
+}
+
+export function runtimeKoiBhiOrder(a, b, line, column) {
+  return runtimeError(
+    `koi_bhi(${a}, ${b}): pehla number doosre se bara nahi hona chahiye.`,
+    'Chhota number pehle likhein, jaise koi_bhi(1, 6).',
+    line, column,
+  );
+}
+
+export function runtimeJodoType(found, line, column) {
+  return runtimeError(
+    `jodo ki pehli cheez ek list honi chahiye, magar yahan ${found} hai.`,
+    'Jaise: jodo(phal, "aam") -- phal ek list ho.',
     line, column,
   );
 }

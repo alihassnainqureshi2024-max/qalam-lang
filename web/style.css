@@ -43,6 +43,30 @@ body {
 .site-header .pen { color: var(--ink); font-weight: 400; }
 .tagline { margin: 6px 0 0; color: var(--muted); font-size: 0.95rem; }
 
+/* Top nav (shared by the playground and the lessons page) */
+.site-nav {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.site-nav a {
+  text-decoration: none;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.88rem;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+.site-nav a:hover { border-color: var(--green); }
+.site-nav a.active {
+  color: #fff;
+  background: var(--green);
+  border-color: var(--green);
+}
+
 /* Toolbar */
 .toolbar {
   display: flex;

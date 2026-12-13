@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ur-Latn">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Qalam — Shuru Karein (Guide)</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    /* This page is meant to be printed on ONE sheet (Ctrl+P). */
+    .guide {
+      width: min(900px, calc(100% - 32px));
+      margin: 0 auto 28px;
+    }
+    .guide h1 { font-size: 1.5rem; margin: 0 0 2px; color: var(--green); }
+    .guide .sub { color: var(--muted); margin: 0 0 14px; font-size: 0.9rem; }
+    .print-tip {
+      background: #eefbf3;
+      border: 1px solid #bfe9cf;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      margin-bottom: 14px;
+    }
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .step {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: var(--card);
+    }
+    .step b { color: var(--green); }
+    .step .n {
+      display: inline-block; width: 22px; height: 22px; line-height: 22px;
+      text-align: center; border-radius: 50%; background: var(--green);
+      color: #fff; font-weight: 700; font-size: 0.8rem; margin-right: 6px;
+    }
+    .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: var(--card);
+      break-inside: avoid;
+    }
+    .card h2 {
+      font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1px;
+      color: var(--muted); margin: 0 0 8px;
+    }
+    table.ref { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    table.ref td { padding: 3px 4px; vertical-align: top; border-bottom: 1px solid #f0f2f1; }
+    table.ref td.k { font-family: "Fira Code", "Consolas", monospace; color: #7c3aed; white-space: nowrap; font-weight: 600; }
+    table.ref td.e { color: var(--ink); }
+    .swatches { display: flex; flex-wrap: wrap; gap: 5px; font-size: 0.74rem; }
+    .sw { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); border-radius: 999px; padding: 1px 7px 1px 4px; }
+    .sw i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+    pre.demo {
+      background: #0f172a; color: #e2e8f0; border-radius: 8px;
+      padding: 10px 12px; font-family: "Fira Code", "Consolas", monospace;
+      font-size: 0.8rem; line-height: 1.45; margin: 6px 0 0; white-space: pre-wrap;
+    }
+    .mini { color: var(--muted); font-size: 0.76rem; }
+
+    @media print {
+      .site-nav, .site-footer, .print-tip { display: none !important; }
+      .site-header { padding: 0 0 6px; }
+      body { background: #fff; }
+      .guide { width: 100%; margin: 0; }
+      .card, .step { box-shadow: none; }
+      @page { margin: 12mm; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <nav class="site-nav">
+      <a href="index.html">▶ Playground</a>
+      <a href="lessons.html">📚 Sabaq</a>
+      <a href="guide.html" class="active">🖨️ Guide</a>
+    </nav>
+    <h1 style="display:none">Qalam Guide</h1>
+  </header>
+
+  <main class="guide">
+    <h1>Qalam <span style="color:var(--ink);font-weight:400">قلم</span> — Shuru Karein</h1>
+    <p class="sub">Apni zabaan (Roman Urdu) mein code likhna seekho. Ek safha — apne paas rakho.</p>
+
+    <div class="print-tip">🖨️ Is safhe ko chhapne ke liye <b>Ctrl + P</b> dabayein (ya phone par share &rarr; print).</div>
+
+    <div class="steps">
+      <div class="step"><span class="n">1</span><b>Website kholo</b><br><span class="mini">qalam-lang.vercel.app</span></div>
+      <div class="step"><span class="n">2</span><b>Code likho</b><br><span class="mini">Baayein "Program" khaane mein</span></div>
+      <div class="step"><span class="n">3</span><b>Chalao</b><br><span class="mini">▶ Chalao dabao (ya Ctrl+Enter)</span></div>
+    </div>
+
+    <div class="cols">
+      <div class="card">
+        <h2>Bunyadi hukm — basic commands</h2>
+        <table class="ref">
+          <tr><td class="k">likho "Salam"</td><td class="e">screen par likho (print)</td></tr>
+          <tr><td class="k">rakho n = 5</td><td class="e">variable (dabba) banao</td></tr>
+          <tr><td class="k">agar … { } warna { }</td><td class="e">faisla (if / else)</td></tr>
+          <tr><td class="k">jab tak … { }</td><td class="e">loop (while)</td></tr>
+          <tr><td class="k">dohrao 3 baar { }</td><td class="e">3 martaba dohrao</td></tr>
+          <tr><td class="k">har x mein list { }</td><td class="e">har cheez par chalo</td></tr>
+          <tr><td class="k">kaam naam(a) { }</td><td class="e">apna function banao</td></tr>
+          <tr><td class="k">wapis x</td><td class="e">jawab wapas do (return)</td></tr>
+          <tr><td class="k">sach / jhoot / khali</td><td class="e">true / false / nothing</td></tr>
+          <tr><td class="k">aur / ya / nahi</td><td class="e">and / or / not</td></tr>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>Tayyar madadgar — built-ins</h2>
+        <table class="ref">
+          <tr><td class="k">poocho("Naam?")</td><td class="e">user se sawal poocho</td></tr>
+          <tr><td class="k">lambai(x)</td><td class="e">text/list ki lambai</td></tr>
+          <tr><td class="k">adad("12")</td><td class="e">text ko number banao</td></tr>
+          <tr><td class="k">lafz(12)</td><td class="e">number ko text banao</td></tr>
+          <tr><td class="k">koi_bhi(1, 6)</td><td class="e">koi random number</td></tr>
+          <tr><td class="k">jodo(list, x)</td><td class="e">list mein cheez barhao</td></tr>
+        </table>
+        <h2 style="margin-top:10px">Hisaab — maths</h2>
+        <p class="mini" style="margin:0"><code>+ - * / %</code> &nbsp; <code>== != &lt; &gt; &lt;= &gt;=</code> &nbsp; <code>( )</code></p>
+      </div>
+
+      <div class="card">
+        <h2>Tasveer — qalam se drawing</h2>
+        <table class="ref">
+          <tr><td class="k">aage(50) / peeche(50)</td><td class="e">aage / peeche chalo</td></tr>
+          <tr><td class="k">dayen(90) / bayen(90)</td><td class="e">daayein / baayein mudo</td></tr>
+          <tr><td class="k">rang("laal")</td><td class="e">rang badlo</td></tr>
+          <tr><td class="k">qalam_upar() / _neeche()</td><td class="e">pen uthao / rakho</td></tr>
+          <tr><td class="k">saaf()</td><td class="e">sab saaf karo</td></tr>
+        </table>
+        <div class="swatches" style="margin-top:8px">
+          <span class="sw"><i style="background:#e23b3b"></i>laal</span>
+          <span class="sw"><i style="background:#2d7ff9"></i>neela</span>
+          <span class="sw"><i style="background:#2bb24c"></i>hara</span>
+          <span class="sw"><i style="background:#f4c20d"></i>peela</span>
+          <span class="sw"><i style="background:#f2881f"></i>naarangi</span>
+          <span class="sw"><i style="background:#ec5fa6"></i>gulaabi</span>
+          <span class="sw"><i style="background:#8b4fd0"></i>jamuni</span>
+          <span class="sw"><i style="background:#94633f"></i>bhoora</span>
+          <span class="sw"><i style="background:#1f2933"></i>kaala</span>
+          <span class="sw"><i style="background:#9aa3ad"></i>saleti</span>
+          <span class="sw"><i style="background:#58c6f0"></i>aasmani</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Pehla program — chala kar dekho</h2>
+        <pre class="demo">rakho naam = poocho("Aap ka naam? ")
+likho "Assalam o Alaikum,", naam
+
+rang("hara")
+dohrao 4 baar {
+    aage(90)
+    dayen(90)
+}</pre>
+        <p class="mini" style="margin-top:8px">Naya seekhne ke liye <b>📚 Sabaq</b> safha kholo — qadam ba qadam.</p>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <span>Qalam &mdash; ek chhoti si zabaan, apni zabaan mein.</span>
+  </footer>
+</body>
+</html>
